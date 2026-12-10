@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>SFMblog 演示站 · 一个零数据库的单文件 Markdown 博客</title>
-    <meta name="description" content="SFMblog 演示站：一个零数据库的单文件 Markdown 博客，所有文章与评论都存在文件里，备份就是复制一个文件夹。">
+    <title>梦归の小站 · 记录开发、系统运维与硬件折腾</title>
+    <meta name="description" content="梦归的个人博客：记录开发日常、Linux 系统运维、服务器部署与硬件折腾。">
     <meta name="author" content="SFMblog">
     <meta name="theme-color" content="#fdf1f7">
     <link rel="icon" href="./src/webpic-head.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=20261057a">
+    <style>.site-loader{display:none}html.page-loading .site-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#f8f5fc;color:#393044;font:14px/1.6 system-ui;text-align:center}html[data-theme=dark].page-loading .site-loader{background:#14121e;color:#eee5f5}html.page-loading body>:not(.site-loader):not(script):not(style){visibility:hidden}.loader-orbit{width:46px;height:46px;margin:0 auto 20px;border:3px solid #b896ce33;border-top-color:#ad76c2;border-radius:50%;animation:loader-turn .85s linear infinite}.loader-name{font-size:18px;font-weight:650;letter-spacing:.05em}.loader-note{margin:8px 0 18px;opacity:.65}.loader-skip{border:1px solid #b896ce44;border-radius:20px;background:transparent;color:inherit;padding:7px 18px;cursor:pointer}.page-ready .site-loader{display:none}@keyframes loader-turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.loader-orbit{animation:none;border-color:#b896ce}}
+</style>
+    <!-- loading-bootstrap:start --><script>(function(){"use strict";var i=document.documentElement;i.classList.add("page-loading");var a=!1,d=Date.now(),r=setTimeout(function(){n(!0)},8e3);function n(e){a||(a=!0,clearTimeout(r),setTimeout(function(){i.classList.remove("page-loading"),i.classList.add("page-ready");var t=document.getElementById("site-loader");t&&(t.setAttribute("aria-hidden","true"),setTimeout(function(){t.remove()},250));var o=document.getElementById("main");o&&o.removeAttribute("aria-busy")},e?0:Math.max(0,180-(Date.now()-d))))}window.sfmbLoadingDone=n,document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("loader-skip");e&&e.addEventListener("click",function(){n(!0)});var t=document.getElementById("main");t&&!a&&t.setAttribute("aria-busy","true")}),window.addEventListener("pageshow",function(e){e.persisted&&n(!0)})})();</script><!-- loading-bootstrap:end -->
+    <link rel="stylesheet" href="./css/style.min.css?v=20261211c">
     <script>
         /* 主题预置：避免刷新时闪白 */
         (function () {
@@ -26,6 +29,8 @@
     </script>
 </head>
 <body>
+<div class="site-loader" id="site-loader" role="status" aria-live="polite"><div><div class="loader-orbit" aria-hidden="true"></div><div class="loader-name">梦归の小站</div><p class="loader-note">正在准备页面与文章内容…</p><button type="button" class="loader-skip" id="loader-skip">先浏览页面</button></div></div>
+
 
 <a class="skip-link" href="#main">跳到主要内容</a>
 
@@ -39,7 +44,7 @@
     <nav class="nav glass" aria-label="主导航">
         <a class="nav-brand" href="index.html">
             <span class="nav-avatar" style="background-image:url('./src/webpic-head.png')" role="img" aria-label="站点头像"></span>
-            <span class="nav-name">SFMblog<span class="accent">.</span></span>
+            <span class="nav-name">梦归の小站<span class="accent">.</span></span>
         </a>
         <div class="nav-links" id="nav-links">
             <a href="index.html" class="active" aria-current="page">首页</a>
@@ -64,10 +69,10 @@
     <section class="hero">
         <div class="hero-copy" data-reveal>
             <span class="kicker">Welcome</span>
-            <h1 class="hero-title">SFMblog<span class="grad">一个零数据库的单文件 Markdown 博客。</span></h1>
+            <h1 class="hero-title">梦归の小站<span class="grad">这里是 梦归。</span></h1>
             <p class="hero-lead">
-                所有文章存在一个 <strong>default.md</strong> 里，评论存在 <strong>comments/</strong> 里。<br>
-                没有 MySQL、没有构建步骤 —— 备份博客 = 复制一个文件夹。
+                记录开发日常、系统运维与硬件折腾。<br>
+                在繁杂的代码与服务器日志中，寻找技术的纯粹乐趣。
             </p>
             <div class="hero-cta">
                 <a class="btn btn-primary" href="#latest">
@@ -85,20 +90,20 @@
 
         <aside class="hero-side" data-reveal style="--d:2">
             <div class="profile-card glass sheen">
-                <div class="profile-avatar" style="background-image:url('./src/webpic-head.png')" role="img" aria-label="站点头像"></div>
+                <div class="profile-avatar" style="background-image:url('./src/webpic-head.png')" role="img" aria-label="梦归的头像"></div>
                 <div>
-                    <div class="profile-name">SFMblog</div>
-                    <div class="profile-role" data-type="PHP + 单文件 Markdown">PHP + 单文件 Markdown</div>
-                    <p class="profile-note">单文件 Markdown 博客系统<br>零数据库 · 无需构建 · 拷贝即备份</p>
+                    <div class="profile-name">梦归</div>
+                    <div class="profile-role" data-type="> root access granted">&gt; root access granted</div>
+                    <p class="profile-note">CS 在读学生 · 终身折腾家<br>探索代码的边界，热衷于在底层逻辑中寻找秩序。</p>
                 </div>
             </div>
 
             <div class="tags-card glass sheen">
                 <div class="tag-row">
-                    <span class="tag">PHP 8</span>
-                    <span class="tag">Nginx</span>
-                    <span class="tag">Vanilla JS</span>
-                    <span class="tag">Live2D</span>
+                    <span class="tag">C++ / Java</span>
+                    <span class="tag">Linux</span>
+                    <span class="tag">Server Admin</span>
+                    <span class="tag">Android ROM</span>
                 </div>
             </div>
 
@@ -141,7 +146,7 @@
         <div class="footer-meta">
             <p>&copy; 2026 SFMblog · All rights reserved.</p>
             <p>Powered by SFMblog</p>
-            <p>SFMblog 演示站 · 非商业项目</p>
+            <p>记录开发、系统运维与硬件折腾</p>
         </div>
         <div>
             <div class="counter" title="全站访问量">
@@ -157,6 +162,6 @@
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="./js/blog.js?v=20261057a"></script>
+<script defer src="./js/blog.min.js?v=20261211c"></script>
 </body>
 </html>

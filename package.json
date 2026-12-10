@@ -1,0 +1,36 @@
+{
+  "name": "sfmblog-editor",
+  "version": "1.0.0",
+  "description": "一个**零数据库**的极简单文件 Markdown 博客：所有文章存在 `blogs/default.md` 里， 评论存在 `comments/` 里，不需要 MySQL，**备份博客 = 复制一个文件夹**。",
+  "scripts": {
+    "build": "node tools/build-assets.mjs",
+    "build:editor": "npm run build",
+    "test": "node tests/browser.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mengguizzz/SFMblog.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mengguizzz/SFMblog/issues"
+  },
+  "homepage": "https://github.com/mengguizzz/SFMblog#readme",
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-code-block-lowlight": "3.35.2",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/markdown": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "highlight.js": "11.11.1",
+    "lowlight": "3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.2"
+  },
+  "private": true
+}

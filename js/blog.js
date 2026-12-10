@@ -42,7 +42,7 @@
 
     var OK_ATTR = {
         href: 1, src: 1, alt: 1, title: 1, class: 1, id: 1, colspan: 1, rowspan: 1,
-        start: 1, datetime: 1, loading: 1, decoding: 1, target: 1, rel: 1,
+        'data-font-size': 1, start: 1, datetime: 1, loading: 1, decoding: 1, target: 1, rel: 1,
         type: 1, checked: 1, disabled: 1, align: 1, width: 1, height: 1,
     };
 
@@ -92,6 +92,9 @@
                     }
                 });
 
+                if (el.hasAttribute('data-font-size') && (el.tagName !== 'SPAN' || !/^(12|14|16|18|20|24|28|32|36|48)$/.test(el.getAttribute('data-font-size')))) {
+                    el.removeAttribute('data-font-size');
+                }
                 if (el.tagName === 'A') {
                     el.setAttribute('rel', 'noopener noreferrer');
                     if (el.getAttribute('target') === '_blank') el.setAttribute('target', '_blank');
@@ -123,6 +126,17 @@
      * 任何人打开开发者工具都能拉走。现在只按需返回该看到的字段。
      */
     var _visible = null;
+    var _visibleRequest = null;
+    async function fetchPublic(url) {
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 6500);
+        try {
+            var response = await fetch(url, { cache: 'no-cache', signal: controller.signal });
+            var text = await response.text();
+            return { ok: response.ok, status: response.status, json: async function () { return JSON.parse(text); } };
+        }
+        finally { clearTimeout(timer); }
+    }
 
     /*
      * 后端是不是够不着。
@@ -154,29 +168,34 @@
     /** 公开列表：只有元信息，没有正文 */
     async function getAllPosts(force) {
         if (_visible && !force) return _visible;
-        try {
-            var res = await fetch(API + '?action=list', { cache: 'no-cache' });
-            var data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.error || ('HTTP ' + res.status));
-            _visible = (data.items || []).map(normalizePost);
-        } catch (err) {
-            BACKEND_DOWN = true;
-            console.warn('[SFMblog] 读取文章列表失败（没有后端？）：', err && err.message);
-            _visible = _visible || [];
-        }
-        return _visible;
+        if (_visibleRequest) return _visibleRequest;
+        _visibleRequest = (async function () {
+            try {
+                var res = await fetchPublic(API + '?action=list');
+                var data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || ('HTTP ' + res.status));
+                _visible = (data.items || []).map(normalizePost);
+                BACKEND_DOWN = false;
+            } catch (err) {
+                BACKEND_DOWN = true;
+                console.warn('[SFMblog] 读取文章列表失败：', err && err.message);
+                return _visible || [];
+            } finally { _visibleRequest = null; }
+            return _visible;
+        })();
+        return _visibleRequest;
     }
 
     /** 单篇文章（含正文）。被删或不存在时返回 { error, deleted } */
     async function getPost(id) {
         try {
-            var res = await fetch(API + '?action=post&id=' + encodeURIComponent(id), { cache: 'no-cache' });
+            var res = await fetchPublic(API + '?action=post&id=' + encodeURIComponent(id));
             var data = await res.json().catch(function () { return {}; });
             if (res.ok && data.success) return { post: normalizePost(data.post) };
             return { error: data.error || ('HTTP ' + res.status), deleted: !!data.deleted };
         } catch (err) {
             BACKEND_DOWN = true;
-            return { error: '网络错误' };
+            return { error: '网络连接超时或不可用', network: true };
         }
     }
 
@@ -388,8 +407,7 @@
 
         if (!posts.length) {
                 box.innerHTML = '<div class="empty-state" style="grid-column:1/-1">' + (BACKEND_DOWN
-                    ? '<strong>这里是静态预览</strong>文章列表由 api.php 提供，而纯静态托管（GitHub Pages）上没有 PHP。' +
-                      '把仓库部署到任意支持 PHP 的服务器上就能看到这里的文章 —— 步骤见 README 的「快速开始」。'
+                    ? '<strong>文章暂时没有加载成功</strong>网络或服务器暂时不可用，<a href="">点击刷新重试</a>。'
                     : '<strong>还没有文章</strong>去控制台写下第一篇吧。') + '</div>';
             return;
         }
@@ -416,7 +434,7 @@
 
         if (!posts.length) {
             box.innerHTML = '<div class="empty-state">' + (BACKEND_DOWN
-                ? '<strong>这里是静态预览</strong>归档同样来自 api.php，纯静态托管上没有 PHP，所以是空的。'
+                ? '<strong>归档暂时无法加载</strong>请稍后<a href="">刷新重试</a>。'
                 : '<strong>归档是空的</strong>还没有可展示的文章。') + '</div>';
             return;
         }
@@ -627,10 +645,14 @@
             return;
         }
 
+        var navigation = getAllPosts();
         var fetched = await getPost(id);
 
         if (!fetched.post) {
-            if (fetched.deleted) {
+            if (fetched.network) {
+                titleEl.textContent = '文章暂时无法加载';
+                content.innerHTML = '<p>网络较慢或服务器暂时没有响应，请稍后<a href="">刷新重试</a>。</p>';
+            } else if (fetched.deleted) {
                 titleEl.textContent = '这篇文章已被删除';
                 content.innerHTML = '<p>它已经被放进回收站，暂时不对外显示。</p>' +
                     (window.sfmbIsAdmin()
@@ -646,9 +668,7 @@
         }
 
         var post = fetched.post;
-        var posts = await getAllPosts();
-
-        document.title = post.title + ' · SFMblog';
+        document.title = post.title + ' · 梦归の小站';
         var desc = document.querySelector('meta[name="description"]');
         if (desc && post.summary) desc.setAttribute('content', post.summary);
 
@@ -679,12 +699,12 @@
 
         if (window.hljs) {
             $$('pre code', content).forEach(function (b) {
-                try { hljs.highlightElement(b); } catch (e) { }
+                try { if (b.textContent.length <= 50000) hljs.highlightElement(b); } catch (e) { }
             });
         }
 
         buildToc(content);
-        renderPostNav(posts, post);
+        navigation.then(function (posts) { renderPostNav(posts, post); });
         initReadingBar($('.article'));
     }
 
@@ -1580,26 +1600,29 @@
     }
 
     function boot() {
+        if (document.body.classList.contains('console-body')) return;
         initTheme();
         initNav();
         initToTop();
-        initGlassFilter();
-        initReveal();
-        initRain();
-        initAmbientPointer();
-        initTypewriter();
-        initEasterEgg();
-        initLive2D();
-        initComments();
-        initCounter();
-        initDebugPanel();
-
-        var afterRender = function () {
+        var primary = Promise.allSettled([renderIndex(), renderArchive(), renderPost()]);
+        primary.then(function () {
+            initReveal();
             if (window.sfmbObserveReveal) window.sfmbObserveReveal();
-        };
-        renderIndex().then(afterRender);
-        renderArchive().then(afterRender);
-        renderPost().then(afterRender);
+            if (window.sfmbLoadingDone) window.sfmbLoadingDone();
+        });
+        // Data and the reading surface get priority over decorative work.
+        var idle = window.requestIdleCallback || function (callback) { setTimeout(callback, 100); };
+        primary.then(function () { idle(function () {
+            initGlassFilter();
+            initRain();
+            initAmbientPointer();
+            initTypewriter();
+            initEasterEgg();
+            initLive2D();
+            initComments();
+            initCounter();
+            initDebugPanel();
+        }, { timeout: 1500 }); });
     }
 
     if (document.readyState === 'loading') {

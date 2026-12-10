@@ -226,6 +226,13 @@ server {
     charset utf-8;
     client_max_body_size 12m;
 
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
+    gzip_types text/css application/javascript application/json text/plain image/svg+xml;
+    etag on;
+
     location ^~ /blogs/    { deny all; }
     location ^~ /comments/ { deny all; }
     location = /config.php { deny all; }

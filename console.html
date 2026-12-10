@@ -4,28 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>控制台 · SFMblog 演示站</title>
+    <title>写作台 · SFMblog</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="./src/webpic-head.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=20261057a">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
+    <link rel="stylesheet" href="./css/style.min.css?v=20261211c">
     <script>
         document.documentElement.dataset.theme = 'dark';
     </script>
+    <link rel="stylesheet" href="./css/highlight.min.css?v=20261211c">
+    <link rel="stylesheet" href="./css/editor.min.css?v=20261211c">
 </head>
 <body class="console-body">
 
 <header class="console-top">
-    <div class="console-logo"><i></i>&gt;_ Console</div>
+    <div class="console-logo"><i></i>写作台</div>
 
     <button class="cbtn" id="btn-drawer" type="button" title="打开文章列表">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         文章
     </button>
 
-    <input type="text" id="post-title" class="fld-title" placeholder="文章标题">
-    <input type="date" id="post-date" class="fld-date">
-    <input type="text" id="post-tag" class="fld-tag" placeholder="标签（逗号分隔，如：Linux, 服务器）">
+    <input type="text" id="post-title" aria-label="文章标题" class="fld-title" placeholder="文章标题">
+    <input type="date" id="post-date" aria-label="发布日期" class="fld-date">
+    <input type="text" id="post-tag" aria-label="文章标签" class="fld-tag" placeholder="标签（逗号分隔，如：Linux, 服务器）">
 
     <div class="console-spacer"></div>
 
@@ -36,9 +37,15 @@
     <button class="cbtn cbtn-primary" id="btn-publish" type="button">发 布</button>
 </header>
 
-<div class="console-bar">
-    <button class="tool" type="button" data-md="h2" title="二级标题">H2</button>
-    <button class="tool" type="button" data-md="h3" title="三级标题">H3</button>
+<div class="console-bar" role="toolbar" aria-label="文字排版">
+    <button class="tool" type="button" data-md="undo" title="撤销 (Ctrl+Z)">↶</button>
+    <button class="tool" type="button" data-md="redo" title="重做 (Ctrl+Shift+Z)">↷</button>
+    <label class="format-field"><span class="sr-only">段落样式</span><select id="block-style" aria-label="段落样式">
+        <option value="paragraph">正文</option><option value="1">标题一</option><option value="2">标题二</option><option value="3">标题三</option><option value="4">标题四</option>
+    </select></label>
+    <label class="format-field"><span class="sr-only">字号</span><select id="font-size" aria-label="字号">
+        <option value="">默认字号</option><option value="12">12 px</option><option value="14">14 px</option><option value="16">16 px · 正文</option><option value="18">18 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="28">28 px</option><option value="32">32 px</option><option value="36">36 px</option><option value="48">48 px</option>
+    </select></label>
     <span class="tool-sep"></span>
     <button class="tool" type="button" data-md="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
     <button class="tool" type="button" data-md="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
@@ -54,26 +61,40 @@
     <button class="tool" type="button" data-md="table" title="表格">▦</button>
     <button class="tool" type="button" data-md="hr" title="分割线">—</button>
     <span class="tool-sep"></span>
-    <button class="tool" type="button" id="btn-image" title="插入图片（也可直接 Ctrl+V 粘贴）">🖼</button>
+    <button class="tool" type="button" id="btn-image" title="插入图片（也可直接 Ctrl+V 粘贴）">图片</button>
     <input type="file" id="file-input" accept="image/*" hidden>
 
     <div class="console-stats">
         <span id="stat-words">0 字</span>
-        <span id="stat-lines">0 行</span>
-        <span id="stat-state">已同步</span>
+        <span id="stat-lines">约 1 分钟</span>
+        <span id="stat-state" role="status" aria-live="polite">尚未发布</span>
     </div>
 </div>
 
 <main class="console-main">
-    <section class="pane pane-editor">
-        <div class="pane-head">Markdown</div>
-        <textarea id="markdown-input" spellcheck="false" placeholder="开始用 Markdown 编写你的文章…&#10;&#10;提示：截图后直接 Ctrl + V 就能自动上传成图片链接。"></textarea>
-    </section>
-    <section class="pane pane-preview">
-        <div class="pane-head">Preview</div>
-        <div class="preview-scroll">
-            <div id="markdown-preview" class="prose"></div>
+    <section class="pane pane-editor" aria-label="可视化文章编辑器">
+        <div class="writing-hint">像写文档一样写博客 · 选中文字即可排版 · 支持粘贴或拖入图片
+            <button class="tool" id="btn-preview" type="button" aria-pressed="false">阅读预览</button>
+            <button class="tool" id="btn-export" type="button" title="下载一份本地备份">导出备份</button>
         </div>
+        <div id="legacy-warning" class="legacy-warning" role="status" hidden>这篇旧文含特殊 HTML 排版，可视化编辑可能简化这些格式。修改前请保留原文，并用阅读预览核对。<button class="tool" id="btn-export-original" type="button">下载原文</button></div>
+        <div id="visual-editor"></div>
+        <div class="code-actions" id="code-actions" hidden>
+            <label for="code-language">代码语言</label><select id="code-language" aria-label="代码语言">
+                <option value="plaintext">纯文本</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="python">Python</option><option value="bash">Shell / Bash</option><option value="powershell">PowerShell</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option><option value="kotlin">Kotlin</option><option value="rust">Rust</option><option value="go">Go</option><option value="php">PHP</option><option value="json">JSON</option><option value="yaml">YAML</option><option value="ini">INI / 配置</option><option value="xml">HTML / XML</option><option value="css">CSS</option><option value="sql">SQL</option><option value="dockerfile">Dockerfile</option><option value="diff">Diff</option>
+            </select><span>选中代码块后可更换语言 · 按 ↑ / ↓ 或连续两次 Enter 离开代码块</span>
+        </div>
+        <div class="table-actions" id="table-actions" hidden role="toolbar" aria-label="表格操作">
+            <button class="tool" data-table="addRowAfter" type="button">加行</button>
+            <button class="tool" data-table="addColumnAfter" type="button">加列</button>
+            <button class="tool" data-table="deleteRow" type="button">删行</button>
+            <button class="tool" data-table="deleteColumn" type="button">删列</button>
+            <button class="tool" data-table="deleteTable" type="button">删除表格</button>
+        </div>
+    </section>
+    <section class="pane pane-preview" hidden aria-label="文章阅读预览">
+        <div class="pane-head">阅读预览</div>
+        <div class="preview-scroll"><div id="markdown-preview" class="prose"></div></div>
     </section>
 </main>
 
@@ -92,614 +113,11 @@
 
 <div class="toast-stack" id="toasts"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
-<script src="./js/blog.js?v=20261057a"></script>
-<script>
-(function () {
-    'use strict';
+<script src="./js/vendor/marked.min.js"></script>
+<script src="./js/highlight.min.js?v=20261211c"></script>
+<script src="./js/blog.min.js?v=20261211c"></script>
+<script src="./js/visual-editor.js?v=20261211c"></script>
+<script src="./js/console.min.js?v=20261211c"></script>
 
-    var $ = function (id) { return document.getElementById(id); };
-    var input = $('markdown-input');
-    var preview = $('markdown-preview');
-    var titleEl = $('post-title');
-    var dateEl = $('post-date');
-    var tagEl = $('post-tag');
-    var publishBtn = $('btn-publish');
-    var deleteBtn = $('btn-delete');
-
-    var params = new URLSearchParams(location.search);
-    var editId = params.get('edit_id');
-    var isEdit = editId !== null;
-    var dirty = false;
-    var posts = [];
-
-    /* ---------------- toast ---------------- */
-    function toast(text, kind) {
-        var el = document.createElement('div');
-        el.className = 'toast ' + (kind || '');
-        el.innerHTML = '<span class="bar"></span><span></span>';
-        el.lastChild.textContent = text;
-        $('toasts').appendChild(el);
-        setTimeout(function () {
-            el.classList.add('is-out');
-            setTimeout(function () { el.remove(); }, 320);
-        }, 2600);
-    }
-
-    /* ---------------- markdown ---------------- */
-    if (window.marked) {
-        marked.setOptions({ breaks: true, gfm: true });
-    }
-
-    function render() {
-        if (!input.value.trim()) {
-            preview.innerHTML = '<div class="preview-empty"><span><b>预览会实时显示在这里</b>在左侧写下 Markdown，右边同步看效果。</span></div>';
-            return;
-        }
-        if (!window.marked) { preview.textContent = input.value; return; }
-        preview.innerHTML = renderMarkdown(input.value || '');
-        preview.querySelectorAll('pre code').forEach(function (b) {
-            if (window.hljs) { try { hljs.highlightElement(b); } catch (e) { } }
-        });
-        preview.querySelectorAll('img').forEach(function (img) { img.loading = 'lazy'; });
-    }
-
-    function updateStats() {
-        var v = input.value;
-        var chars = v.replace(/\s/g, '').length;
-        $('stat-words').textContent = chars + ' 字';
-        $('stat-lines').textContent = (v ? v.split('\n').length : 0) + ' 行';
-        $('stat-state').textContent = dirty ? '未保存' : '已同步';
-        $('stat-state').style.color = dirty ? '#fbbf24' : 'rgba(255,255,255,.66)';
-    }
-
-    function markDirty() {
-        dirty = true;
-        updateStats();
-        saveDraft();
-    }
-
-    /* ---------------- editing helpers ---------------- */
-    function replaceRange(start, end, text, selStart, selEnd) {
-        input.value = input.value.slice(0, start) + text + input.value.slice(end);
-        input.selectionStart = selStart === undefined ? start + text.length : selStart;
-        input.selectionEnd = selEnd === undefined ? input.selectionStart : selEnd;
-        input.focus();
-        onInput();
-    }
-
-    function wrap(before, after, placeholder) {
-        var s = input.selectionStart, e = input.selectionEnd;
-        var sel = input.value.slice(s, e) || placeholder || '';
-        replaceRange(s, e, before + sel + after, s + before.length, s + before.length + sel.length);
-    }
-
-    function prefixLines(prefix, ordered) {
-        var s = input.selectionStart, e = input.selectionEnd;
-        var startLine = input.value.lastIndexOf('\n', s - 1) + 1;
-        var endLine = input.value.indexOf('\n', e);
-        if (endLine === -1) endLine = input.value.length;
-        var block = input.value.slice(startLine, endLine);
-        var out = block.split('\n').map(function (line, i) {
-            return prefix + (ordered ? (i + 1) + '. ' : '') + line.replace(/^(\s*)([-*+]|\d+\.)\s+/, '$1');
-        }).join('\n');
-        replaceRange(startLine, endLine, out, startLine, startLine + out.length);
-    }
-
-    function insertBlock(text) {
-        var s = input.selectionStart;
-        var needNL = s > 0 && input.value.slice(0, s).slice(-2) !== '\n\n';
-        var prefix = input.value.slice(0, s) === '' ? '' : (needNL ? '\n\n' : '\n');
-        replaceRange(s, input.selectionEnd, prefix + text + '\n');
-    }
-
-    var ACTIONS = {
-        h2: function () { prefixLines('## '); },
-        h3: function () { prefixLines('### '); },
-        bold: function () { wrap('**', '**', '加粗文字'); },
-        italic: function () { wrap('*', '*', '斜体文字'); },
-        strike: function () { wrap('~~', '~~', '删除线'); },
-        code: function () { wrap('`', '`', 'code'); },
-        link: function () {
-            var s = input.selectionStart, e = input.selectionEnd;
-            var sel = input.value.slice(s, e) || '链接文字';
-            replaceRange(s, e, '[' + sel + '](https://)', s + 1, s + 1 + sel.length);
-        },
-        codeblock: function () { insertBlock('```cpp\n' + (input.value.slice(input.selectionStart, input.selectionEnd) || '// 你的代码') + '\n```'); },
-        ul: function () { prefixLines('- '); },
-        ol: function () { prefixLines('', true); },
-        quote: function () { prefixLines('> '); },
-        hr: function () { insertBlock('---'); },
-        table: function () { insertBlock('| 列 1 | 列 2 |\n| --- | --- |\n| 内容 | 内容 |'); }
-    };
-
-    document.querySelectorAll('[data-md]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var fn = ACTIONS[btn.dataset.md];
-            if (fn) { fn(); }
-        });
-    });
-
-    /* ---------------- input ---------------- */
-    function onInput() {
-        render();
-        updateStats();
-    }
-
-    input.addEventListener('input', function () {
-        dirty = true;
-        onInput();
-        saveDraft();
-    });
-
-    input.addEventListener('keydown', function (e) {
-        if (!(e.ctrlKey || e.metaKey)) return;
-        var k = e.key.toLowerCase();
-        if (k === 'b') { e.preventDefault(); ACTIONS.bold(); }
-        else if (k === 'i') { e.preventDefault(); ACTIONS.italic(); }
-        else if (k === 'k') { e.preventDefault(); ACTIONS.link(); }
-        else if (k === 's') { e.preventDefault(); publish(); }
-    });
-
-    // Tab 插入缩进
-    input.addEventListener('keydown', function (e) {
-        if (e.key !== 'Tab') return;
-        e.preventDefault();
-        var s = input.selectionStart, en = input.selectionEnd;
-        replaceRange(s, en, '    ');
-    });
-
-    /* ---------------- draft ---------------- */
-    var DRAFT_KEY = 'sfmb_draft_v2';
-    var draftTimer = null;
-
-    function saveDraft() {
-        clearTimeout(draftTimer);
-        draftTimer = setTimeout(function () {
-            try {
-                localStorage.setItem(DRAFT_KEY, JSON.stringify({
-                    t: titleEl.value, d: dateEl.value, g: tagEl.value,
-                    c: input.value, id: editId, at: Date.now()
-                }));
-            } catch (e) { }
-        }, 800);
-    }
-
-    function clearDraft() {
-        try { localStorage.removeItem(DRAFT_KEY); } catch (e) { }
-    }
-
-    function restoreDraft() {
-        var raw;
-        try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { return false; }
-        if (!raw) return false;
-        var d;
-        try { d = JSON.parse(raw); } catch (e) { return false; }
-        if (!d || d.id !== editId || !d.c) return false;
-        titleEl.value = d.t || '';
-        dateEl.value = d.d || '';
-        tagEl.value = d.g || '';
-        input.value = d.c;
-        toast('已恢复上次未发布的内容');
-        return true;
-    }
-
-    /* ---------------- image upload ---------------- */
-    async function uploadImage(file) {
-        var token = sessionStorage.getItem(window.sfmbSessionKey || 'sfmb_sid');
-        if (!token) { toast('未检测到授权，请重新登录', 'err'); return null; }
-        var fd = new FormData();
-        fd.append('sid', token);
-        fd.append('action', 'upload');
-        fd.append('image', file);
-        try {
-            var res = await fetch('./api.php', { method: 'POST', body: fd });
-            var data = await res.json();
-            if (res.ok && data.url) return data.url;
-            toast(data.error || '图片上传失败', 'err');
-        } catch (e) {
-            toast('网络错误，图片上传失败', 'err');
-        }
-        return null;
-    }
-
-    input.addEventListener('paste', async function (e) {
-        var items = (e.clipboardData || {}).items || [];
-        for (var i = 0; i < items.length; i++) {
-            var it = items[i];
-            if (it.kind === 'file' && it.type.indexOf('image/') === 0) {
-                e.preventDefault();
-                var file = it.getAsFile();
-                var ph = '\n![上传中…]()\n';
-                insertBlock(ph.trim());
-                var url = await uploadImage(file);
-                input.value = input.value.replace(ph.trim(), url ? '![image](' + url + ')' : '> ❌ 图片上传失败');
-                onInput(); markDirty();
-                if (url) toast('图片已上传', 'ok');
-                return;
-            }
-        }
-    });
-
-    $('btn-image').addEventListener('click', function () { $('file-input').click(); });
-    $('file-input').addEventListener('change', async function () {
-        var file = this.files && this.files[0];
-        if (!file) return;
-        var url = await uploadImage(file);
-        if (url) { insertBlock('![image](' + url + ')'); markDirty(); toast('图片已上传', 'ok'); }
-        this.value = '';
-    });
-
-    /* ---------------- drawer ---------------- */
-    function openDrawer() {
-        $('drawer').classList.add('is-open');
-        $('drawer').setAttribute('aria-hidden', 'false');
-        $('scrim').classList.add('is-on');
-    }
-    function closeDrawer() {
-        $('drawer').classList.remove('is-open');
-        $('drawer').setAttribute('aria-hidden', 'true');
-        $('scrim').classList.remove('is-on');
-    }
-    $('btn-drawer').addEventListener('click', async function () {
-        await loadList();
-        openDrawer();
-    });
-    $('btn-drawer-close').addEventListener('click', closeDrawer);
-    $('scrim').addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
-
-    var drawerTab = 'posts';
-
-    document.querySelectorAll('.drawer-tab').forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            drawerTab = tab.dataset.tab;
-            document.querySelectorAll('.drawer-tab').forEach(function (t) {
-                t.classList.toggle('is-on', t === tab);
-            });
-            loadList();
-        });
-    });
-
-    async function apiCall(fields) {
-        var fd = new FormData();
-        fd.append('sid', sessionStorage.getItem(window.sfmbSessionKey || 'sfmb_sid') || '');
-        Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
-        var res = await fetch('./api.php', { method: 'POST', body: fd });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-        return data;
-    }
-
-    function emptyNote(html) {
-        var d = document.createElement('div');
-        d.className = 'drawer-empty';
-        d.textContent = html;
-        return d;
-    }
-
-    /*
-     * 评论管理里的一行。
-     * 内容、昵称全是用户输入，所以**一律用 textContent 塞**，不拼 HTML。
-     */
-    function commentRow(it) {
-        var box = document.createElement('div');
-        box.className = 'drawer-cmt'
-            + (it.status === 'pending' ? ' is-pending' : '')
-            + (it.status === 'spam' ? ' is-spam' : '');
-
-        var head = document.createElement('div');
-        head.className = 'dc-head';
-
-        if (it.status !== 'approved') {
-            var badge = document.createElement('span');
-            badge.className = 'dc-badge';
-            badge.textContent = it.status === 'pending' ? '待审' : '垃圾';
-            head.appendChild(badge);
-        }
-
-        var who = document.createElement('b');
-        who.textContent = it.name;
-        head.appendChild(who);
-
-        var meta = document.createElement('span');
-        meta.className = 'dc-meta';
-        meta.textContent = '#' + it.post + ' ' + it.postTitle + ' · ' +
-            new Date(it.ts * 1000).toLocaleString('zh-CN');
-        head.appendChild(meta);
-        box.appendChild(head);
-
-        var text = document.createElement('p');
-        text.className = 'dc-text';
-        text.textContent = it.text;
-        box.appendChild(text);
-
-        var acts = document.createElement('div');
-        acts.className = 'dc-acts';
-
-        if (it.status !== 'approved') {
-            var ok = document.createElement('button');
-            ok.type = 'button';
-            ok.className = 'ok';
-            ok.textContent = '通过';
-            ok.addEventListener('click', async function () {
-                try {
-                    await apiCall({ action: 'comment-status', post: it.post, id: it.id, status: 'approved' });
-                    toast('已通过', 'ok');
-                    loadList();
-                } catch (e) { toast('操作失败：' + e.message, 'err'); }
-            });
-            acts.appendChild(ok);
-        } else {
-            var back = document.createElement('button');
-            back.type = 'button';
-            back.textContent = '撤下';
-            back.addEventListener('click', async function () {
-                try {
-                    await apiCall({ action: 'comment-status', post: it.post, id: it.id, status: 'pending' });
-                    toast('已撤下，等审核', 'ok');
-                    loadList();
-                } catch (e) { toast('操作失败：' + e.message, 'err'); }
-            });
-            acts.appendChild(back);
-        }
-
-        var del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'del';
-        del.textContent = '删除';
-        del.addEventListener('click', async function () {
-            if (!confirm('删除这条评论？\n\n' + it.name + '：' + it.text.slice(0, 60))) return;
-            try {
-                await apiCall({ action: 'comment-delete', post: it.post, id: it.id });
-                toast('已删除', 'ok');
-                loadList();
-            } catch (e) { toast('删除失败：' + e.message, 'err'); }
-        });
-        acts.appendChild(del);
-
-        box.appendChild(acts);
-        return box;
-    }
-
-    async function loadList() {
-        var list = $('drawer-list');
-        list.innerHTML = drawerTab === 'trash' ? '<div class="drawer-empty">读取回收站…</div>'
-            : drawerTab === 'comments' ? '<div class="drawer-empty">读取评论…</div>'
-                : '';
-
-        /* ---------------- 评论管理 ---------------- */
-        if (drawerTab === 'comments') {
-            var cdata;
-            try {
-                cdata = await apiCall({ action: 'comments-admin' });
-            } catch (e) {
-                list.innerHTML = '';
-                list.appendChild(emptyNote('读取评论失败：' + e.message));
-                return;
-            }
-            list.innerHTML = '';
-            if (!cdata.items.length) {
-                list.appendChild(emptyNote('还没有任何评论。'));
-                return;
-            }
-            if (cdata.pending) {
-                var tip = document.createElement('div');
-                tip.className = 'drawer-empty';
-                tip.textContent = '有 ' + cdata.pending + ' 条评论等着你点通过。';
-                list.appendChild(tip);
-            }
-            cdata.items.forEach(function (it) { list.appendChild(commentRow(it)); });
-            return;
-        }
-
-        if (drawerTab === 'trash') {
-            var data;
-            try {
-                data = await apiCall({ action: 'trash' });
-            } catch (e) {
-                list.innerHTML = '';
-                list.appendChild(emptyNote('读取回收站失败：' + e.message));
-                return;
-            }
-            list.innerHTML = '';
-            if (!data.items.length) {
-                list.appendChild(emptyNote('回收站是空的。删除的文章会先放到这里，不会立刻消失。'));
-                return;
-            }
-            data.items.forEach(function (it) {
-                var row = document.createElement('div');
-                row.className = 'drawer-item';
-                row.innerHTML = '<span class="idx"></span><span class="nm"></span><span class="acts"></span>';
-                row.children[0].textContent = '#' + it.id;
-                row.children[1].textContent = it.title + (it.deletedAt ? '  ·  ' + it.deletedAt : '');
-
-                var acts = row.children[2];
-
-                var bRestore = document.createElement('button');
-                bRestore.type = 'button';
-                bRestore.className = 'restore';
-                bRestore.textContent = '恢复';
-                bRestore.addEventListener('click', async function () {
-                    if (!confirm('把「' + it.title + '」恢复到文章列表？')) return;
-                    try {
-                        await apiCall({ action: 'restore', id: it.id });
-                        toast('已恢复', 'ok');
-                        loadList();
-                    } catch (e) {
-                        toast('恢复失败：' + e.message, 'err');
-                    }
-                });
-                acts.appendChild(bRestore);
-
-                var bPurge = document.createElement('button');
-                bPurge.type = 'button';
-                bPurge.className = 'purge';
-                bPurge.textContent = '彻底删除';
-                bPurge.addEventListener('click', async function () {
-                    if (!confirm('彻底删除「' + it.title + '」？\n\n这次是真的从 default.md 里移除，无法再恢复。\n注意：后面的文章编号会前移，已经分享出去的链接可能失效。')) return;
-                    try {
-                        await apiCall({ action: 'trash-purge', id: it.id });
-                        toast('已彻底删除', 'ok');
-                        loadList();
-                    } catch (e) {
-                        toast('删除失败：' + e.message, 'err');
-                    }
-                });
-                acts.appendChild(bPurge);
-
-                list.appendChild(row);
-            });
-            return;
-        }
-
-        list.innerHTML = '';
-        posts = (await getAdminPosts()).filter(function (p) { return !p.deleted; });
-        if (!posts.length) {
-            list.appendChild(emptyNote('还没有任何文章。'));
-            return;
-        }
-        posts.forEach(function (p) {
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'drawer-item' + (String(p.id) === String(editId) ? ' is-current' : '');
-            b.innerHTML = '<span class="idx"></span><span class="nm"></span><span class="dt"></span>';
-            b.children[0].textContent = '#' + p.id;
-            b.children[1].textContent = p.title;
-            b.children[2].textContent = p.date;
-            b.addEventListener('click', function () {
-                if (dirty && !confirm('当前修改还没保存，确定切换吗？')) return;
-                location.href = 'console.html?edit_id=' + p.id;
-            });
-            list.appendChild(b);
-        });
-    }
-
-    /* ---------------- publish / delete ---------------- */
-    async function publish() {
-        var title = titleEl.value.trim();
-        var date = dateEl.value;
-        var tag = tagEl.value.trim();
-        var content = input.value;
-
-        if (!title || !content.trim()) { toast('标题和内容不能为空', 'err'); return; }
-        if (!date) { date = new Date().toISOString().slice(0, 10); dateEl.value = date; }
-
-        var token = sessionStorage.getItem(window.sfmbSessionKey || 'sfmb_sid');
-        if (!token) { toast('授权已失效，请重新登录', 'err'); setTimeout(function () { location.href = 'login.html'; }, 900); return; }
-
-        var raw = '# ' + title + '\n<!-- DATE: ' + date + ' | TAG: ' + (tag || 'Blog') + ' -->\n\n' + content.trim();
-        var fd = new FormData();
-        fd.append('sid', token);
-        fd.append('content', raw);
-        fd.append('action', isEdit ? 'edit' : 'add');
-        if (isEdit) fd.append('id', editId);
-
-        publishBtn.disabled = true;
-        publishBtn.textContent = '提交中…';
-
-        try {
-            var res = await fetch('./api.php', { method: 'POST', body: fd });
-            var data = await res.json().catch(function () { return {}; });
-            if (res.ok && data.success) {
-                dirty = false;
-                clearDraft();
-                toast(isEdit ? '已保存修改' : '发布成功', 'ok');
-                setTimeout(function () {
-                    location.href = isEdit ? 'post.html?id=' + editId : 'index.html';
-                }, 700);
-                return;
-            }
-            toast(data.error || '操作失败，请检查密钥权限', 'err');
-        } catch (e) {
-            toast('网络错误，提交失败', 'err');
-        }
-
-        publishBtn.disabled = false;
-        publishBtn.textContent = '发 布';
-    }
-
-    publishBtn.addEventListener('click', publish);
-
-    deleteBtn.addEventListener('click', async function () {
-        if (!confirm('确定删除这篇文章吗？\n\n它只是被打上删除标记、不再对外显示，原文还留在 default.md 里，可以随时恢复。\n其它文章的编号不会变，已经分享出去的链接不受影响。')) return;
-        var token = sessionStorage.getItem(window.sfmbSessionKey || 'sfmb_sid');
-        if (!token) { toast('授权已失效', 'err'); return; }
-        var fd = new FormData();
-        fd.append('sid', token);
-        fd.append('action', 'delete');
-        fd.append('id', editId);
-        try {
-            var res = await fetch('./api.php', { method: 'POST', body: fd });
-            var data = await res.json().catch(function () { return {}; });
-            if (res.ok && data.success) {
-                dirty = false;
-                clearDraft();
-                toast('已删除', 'ok');
-                setTimeout(function () { location.href = 'index.html'; }, 600);
-            } else {
-                toast(data.error || '删除失败', 'err');
-            }
-        } catch (e) { toast('网络错误', 'err'); }
-    });
-
-    $('btn-reset').addEventListener('click', function () {
-        if (dirty && !confirm('当前修改还没保存，确定新建吗？')) return;
-        location.href = 'console.html';
-    });
-
-    $('btn-logout').addEventListener('click', async function () {
-        if (dirty && !confirm('还有未保存的修改，确定退出吗？')) return;
-        try { await apiCall({ action: 'logout' }); } catch (e) { }
-        try {
-            sessionStorage.removeItem(window.sfmbSessionKey || 'sfmb_sid');
-            sessionStorage.removeItem('sfmb_sid_exp');
-            localStorage.removeItem(DRAFT_KEY);
-        } catch (e) { }
-        dirty = false;
-        location.href = 'index.html';
-    });
-
-    window.addEventListener('beforeunload', function (e) {
-        if (dirty) { e.preventDefault(); e.returnValue = ''; }
-    });
-
-    /* ---------------- boot ---------------- */
-    (async function boot() {
-        if (!sessionStorage.getItem(window.sfmbSessionKey || 'sfmb_sid')) {
-            location.replace('login.html');
-            return;
-        }
-
-        if (isEdit) {
-            try {
-                var all = await getAdminPosts();
-                var post = all.find(function (p) { return String(p.id) === String(editId); });
-                if (!post) { toast('找不到这篇文章', 'err'); return; }
-                document.title = '编辑 · ' + post.title;
-                titleEl.value = post.title;
-                dateEl.value = post.date;
-                tagEl.value = post.tags.join(', ');
-                input.value = post.body;
-                deleteBtn.hidden = post.deleted;
-                if (post.deleted) toast('这篇已经在回收站里了，先恢复再编辑', 'err');
-            } catch (e) {
-                toast('加载失败：' + e.message + '，请重新登录', 'err');
-                setTimeout(function () { location.href = 'login.html'; }, 1500);
-                return;
-            }
-        } else {
-            dateEl.value = new Date().toISOString().slice(0, 10);
-            document.title = '新建文章 · 控制台';
-        }
-
-        var restored = restoreDraft();
-        render();
-        dirty = !!restored;
-        updateStats();
-    })();
-})();
-</script>
 </body>
 </html>

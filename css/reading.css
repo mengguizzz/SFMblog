@@ -1,0 +1,34 @@
+/* Reading improvements and the small document typography vocabulary. */
+.prose, .tiptap { --reading-leading: 1.95; }
+.prose { line-height: var(--reading-leading); overflow-wrap: anywhere; }
+.prose > p { margin-block: 1.1em; }
+.prose h2 { scroll-margin-top: 100px; }
+.prose img { display: block; height: auto; margin: 1.8em auto; border-radius: 14px; background: var(--code-bg); }
+.prose table { display: table; width: 100%; }
+.prose pre { border: 1px solid rgba(160,140,190,.17); border-radius: 14px; }
+.prose pre code.hljs { background: transparent; padding: 0; }
+.post-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.post-card:hover { transform: translateY(-4px); }
+.article-head { padding-bottom: 28px; border-bottom: 1px solid rgba(160,140,190,.12); margin-bottom: 28px; }
+.article-title { text-wrap: balance; }
+.article-aside .toc { max-height: calc(100dvh - 130px); overflow-y: auto; scrollbar-width: thin; }
+@media (max-width: 720px) {
+    .prose { font-size: 16px; }
+    .article-head { padding-bottom: 20px; margin-bottom: 20px; }
+    .prose pre { border-radius: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .post-card { transition: none; } }
+.prose span[data-font-size="12"], .tiptap span[data-font-size="12"] { font-size: 12px; }
+.prose span[data-font-size="14"], .tiptap span[data-font-size="14"] { font-size: 14px; }
+.prose span[data-font-size="16"], .tiptap span[data-font-size="16"] { font-size: 16px; }
+.prose span[data-font-size="18"], .tiptap span[data-font-size="18"] { font-size: 18px; }
+.prose span[data-font-size="20"], .tiptap span[data-font-size="20"] { font-size: 20px; }
+.prose span[data-font-size="24"], .tiptap span[data-font-size="24"] { font-size: 24px; }
+.prose span[data-font-size="28"], .tiptap span[data-font-size="28"] { font-size: 28px; }
+.prose span[data-font-size="32"], .tiptap span[data-font-size="32"] { font-size: 32px; }
+.prose span[data-font-size="36"], .tiptap span[data-font-size="36"] { font-size: 36px; }
+.prose span[data-font-size="48"], .tiptap span[data-font-size="48"] { font-size: 48px; }
+
+/* Leave a separate header row for the language label and copy action. */
+.prose pre:has(.code-lang), .prose pre:has(.copy-btn) { padding-top: 46px; }
+.code-lang { line-height: 20px; }

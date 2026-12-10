@@ -38,8 +38,11 @@
 | 名称 | 用在哪 | 许可证 | 出处 |
 | --- | --- | --- | --- |
 | [live2d-widgets](https://github.com/stevenjoezhang/live2d-widgets) v1.0.1 | 看板娘组件本体（`src/live2d/widget/`） | MIT | stevenjoezhang |
-| [marked.js](https://github.com/markedjs/marked) v12 | Markdown 渲染（CDN） | MIT | markedjs |
-| [highlight.js](https://github.com/highlightjs/highlight.js) v11.9 | 代码高亮（CDN） | BSD-3-Clause | highlightjs |
+| [marked.js](https://github.com/markedjs/marked) v12 | Markdown 渲染（本地分发） | MIT | markedjs |
+| [highlight.js](https://github.com/highlightjs/highlight.js) v11.11.1 | 阅读页与编辑器的代码高亮（本地分发） | BSD-3-Clause | highlightjs |
+| [Tiptap](https://github.com/ueberdosis/tiptap) v3.35.2 | 可视化写作台及 Markdown 往返转换 | MIT | Tiptap / contributors |
+| [ProseMirror](https://prosemirror.net/) | Tiptap 的文档编辑内核 | MIT | Marijn Haverbeke / contributors |
+| [Lowlight](https://github.com/wooorm/lowlight) v3.3.0 | 编辑区语法高亮装饰 | MIT | Titus Wormer / contributors |
 | [Font Awesome Free](https://fontawesome.com/) v6.7.2 | 看板娘工具条的图标（内联 SVG） | 图标 CC BY 4.0 / 字体 SIL OFL 1.1 / 代码 MIT | Fonticons, Inc. |
 
 ### Live2D 运行时
@@ -76,3 +79,5 @@
 
 如果你认为这里的用法超出了你的授权范围，请开一个 Issue 或直接联系我，
 我会立刻下架相关内容。
+
+编辑器与高亮打包依赖的完整许可文本见 [editor/THIRD_PARTY_NOTICES.txt](editor/THIRD_PARTY_NOTICES.txt)，本地分发的 marked 许可见 [js/vendor/marked-LICENSE.md](js/vendor/marked-LICENSE.md)。

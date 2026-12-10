@@ -1,0 +1,50 @@
+[
+  {
+    "file": "js/visual-editor.js",
+    "bytes": 626791,
+    "gzip": 199412,
+    "brotli": 169616
+  },
+  {
+    "file": "js/highlight.min.js",
+    "bytes": 99421,
+    "gzip": 32060,
+    "brotli": 28236
+  },
+  {
+    "file": "js/blog.min.js",
+    "bytes": 35742,
+    "gzip": 13167,
+    "brotli": 11488
+  },
+  {
+    "file": "js/console.min.js",
+    "bytes": 19469,
+    "gzip": 6336,
+    "brotli": 5531
+  },
+  {
+    "file": "css/style.min.css",
+    "bytes": 54738,
+    "gzip": 12011,
+    "brotli": 10551
+  },
+  {
+    "file": "css/editor.min.css",
+    "bytes": 4086,
+    "gzip": 1458,
+    "brotli": 1228
+  },
+  {
+    "file": "css/highlight.min.css",
+    "bytes": 857,
+    "gzip": 402,
+    "brotli": 308
+  },
+  {
+    "file": "js/vendor/marked.min.js",
+    "bytes": 35479,
+    "gzip": 10821,
+    "brotli": 9909
+  }
+]
