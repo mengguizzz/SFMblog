@@ -13,27 +13,45 @@
   },
   {
     "file": "js/blog.min.js",
-    "bytes": 35742,
-    "gzip": 13167,
-    "brotli": 11488
+    "bytes": 36621,
+    "gzip": 13465,
+    "brotli": 11739
   },
   {
     "file": "js/console.min.js",
-    "bytes": 19469,
-    "gzip": 6336,
-    "brotli": 5531
+    "bytes": 19385,
+    "gzip": 6318,
+    "brotli": 5513
+  },
+  {
+    "file": "js/features.min.js",
+    "bytes": 5605,
+    "gzip": 2364,
+    "brotli": 1984
+  },
+  {
+    "file": "js/pages.min.js",
+    "bytes": 2208,
+    "gzip": 1028,
+    "brotli": 831
+  },
+  {
+    "file": "js/pages-admin.min.js",
+    "bytes": 7777,
+    "gzip": 3329,
+    "brotli": 2765
   },
   {
     "file": "css/style.min.css",
-    "bytes": 54738,
-    "gzip": 12011,
-    "brotli": 10551
+    "bytes": 57575,
+    "gzip": 12558,
+    "brotli": 11031
   },
   {
     "file": "css/editor.min.css",
-    "bytes": 4086,
-    "gzip": 1458,
-    "brotli": 1228
+    "bytes": 6468,
+    "gzip": 2020,
+    "brotli": 1717
   },
   {
     "file": "css/highlight.min.css",

@@ -13,7 +13,7 @@
  *
  *   删除：在该块的 DATE 注释下面插一行 `<!-- DELETED: 时间 -->`
  *   恢复：把那行删掉
- *   彻底删除：才真正把块从文件里移除（这一步会让后面的文章改号）
+ *   彻底删除：保留空块作为编号占位，后续文章与评论不改号
  *
  * 该编号规则必须与 js/blog.js 的 parsePosts() 保持一致。
  */
@@ -44,6 +44,7 @@ $LOGIN_WINDOW    = 900;
 function respond(array $payload, int $code = 200): void
 {
     http_response_code($code);
+    if ($code === 429 && isset($payload['retry_after'])) header('Retry-After: ' . max(1, (int)$payload['retry_after']));
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -146,42 +147,40 @@ function attempts_file(string $dir): string
     return $dir . '/attempts_' . substr(hash('sha256', $ip), 0, 16) . '.json';
 }
 
-/** 返回剩余锁定秒数，0 表示没被锁 */
+/** 在锁内预留一次登录尝试，防止并发绕过计数。 */
 function login_lock_seconds(string $dir, int $max, int $window): int
 {
     $file = attempts_file($dir);
-    if (!is_file($file)) {
-        return 0;
+    $fp = @fopen($file, 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) {
+        if ($fp) fclose($fp);
+        respond(['error' => 'Login temporarily unavailable'], 503);
     }
-    $data = json_decode((string)file_get_contents($file), true);
-    if (!is_array($data) || !is_array($data['hits'] ?? null)) {
-        return 0;
+    $data = json_decode((string)stream_get_contents($fp), true);
+    $hits = array_values(array_filter(is_array($data['hits'] ?? null) ? $data['hits'] : [], fn($t) => (int)$t > time() - $window));
+    $retry = count($hits) >= $max ? max(1, (int)min($hits) + $window - time()) : 0;
+    if (!$retry) {
+        $hits[] = time();
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode(['hits' => $hits]));
+        fflush($fp);
     }
-    $hits = array_values(array_filter($data['hits'], function ($t) use ($window) {
-        return (int)$t > time() - $window;
-    }));
-    if (count($hits) < $max) {
-        return 0;
-    }
-    return max(0, ((int)min($hits) + $window) - time());
-}
-
-function record_failure(string $dir, int $window): void
-{
-    $file = attempts_file($dir);
-    $data = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
-    $hits = (is_array($data) && is_array($data['hits'] ?? null)) ? $data['hits'] : [];
-    $hits = array_values(array_filter($hits, function ($t) use ($window) {
-        return (int)$t > time() - $window;
-    }));
-    $hits[] = time();
-    file_put_contents($file, json_encode(['hits' => $hits]), LOCK_EX);
+    flock($fp, LOCK_UN);
+    fclose($fp);
     @chmod($file, 0600);
+    return $retry;
 }
 
 function clear_failures(string $dir): void
 {
-    @unlink(attempts_file($dir));
+    $fp = @fopen(attempts_file($dir), 'c+');
+    if ($fp && flock($fp, LOCK_EX)) {
+        ftruncate($fp, 0);
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    }
+    if ($fp) fclose($fp);
 }
 
 /**
@@ -290,6 +289,7 @@ function plain_text(string $md): string
     $s = (string)preg_replace('/^\s*([-*+]|\d+\.)\s+/m', ' ', $s);
     $s = (string)preg_replace('/^\s*\|.*\|\s*$/m', ' ', $s);
     $s = (string)preg_replace('/`([^`]*)`/', '$1', $s);
+    $s = html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $s = str_replace(['*', '_', '~'], '', $s);
     $s = (string)preg_replace('/\s+/u', ' ', $s);
     return trim($s);
@@ -297,6 +297,7 @@ function plain_text(string $md): string
 
 function read_minutes(string $body): int
 {
+    $body = strip_tags($body);
     $cjk = preg_match_all('/[\x{4e00}-\x{9fa5}]/u', $body);
     $rest = (string)preg_replace('/[\x{4e00}-\x{9fa5}]/u', ' ', $body);
     $words = preg_match_all('/[A-Za-z0-9_]+/', $rest);
@@ -354,7 +355,7 @@ function write_raw(string $file, array $raw, string $backupDir): void
         $parts[] = trim(str_replace(["\r\n", "\r"], "\n", $block));
     }
     $body = $parts ? implode("\n\n" . SEPARATOR . "\n\n", $parts) . "\n" : '';
-    atomic_write($file, $body);
+    if (!atomic_write($file, $body)) respond(['error' => 'Cannot save article storage.'], 500);
 }
 
 /* --------------------------------------------------------------------- 配置 */
@@ -416,18 +417,31 @@ function comment_file(string $dir, int $pid): string
     return $dir . '/' . $pid . '.json';
 }
 
-/** 拿排它锁；拿不到就返回 null（调用方照旧往下走，最坏只是并发时可能丢一条） */
+/** 写入必须持有排它锁。 */
 function comments_lock(string $file)
 {
     $fp = @fopen($file . '.lock', 'c');
     if (!$fp) {
-        return null;
+        respond(['error' => 'Comments temporarily unavailable'], 503);
     }
     if (!flock($fp, LOCK_EX)) {
         fclose($fp);
-        return null;
+        respond(['error' => 'Comments temporarily unavailable'], 503);
     }
     return $fp;
+}
+
+function purge_comments(string $file, string $backup): void
+{
+    $fp = comments_lock($file);
+    if (is_file($file)) {
+        snapshot($file, $backup);
+        if (!unlink($file)) {
+            comments_unlock($fp);
+            respond(['error' => 'Article removed, but comment cleanup failed.'], 500);
+        }
+    }
+    comments_unlock($fp);
 }
 
 function comments_unlock($fp): void
@@ -564,7 +578,27 @@ if (is_file($CONFIG)) {
 $PLACEHOLDERS = ['', 'abcdefg1234567', 'REPLACE_ME'];
 $CONFIGURED = is_string($EXPECTED_HASH) && !in_array($EXPECTED_HASH, $PLACEHOLDERS, true);
 
-$action = (string)($_REQUEST['action'] ?? '');
+$method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if (!in_array($method, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST'); respond(['error' => 'Method not allowed.'], 405);
+}
+$action = (string)(($method === 'POST' ? $_POST : $_GET)['action'] ?? '');
+$publicActions = ['list', 'post', 'search', 'comments', 'peek', 'counter', 'pages', 'page', 'page-html'];
+if ($method !== 'POST' && !in_array($action, $publicActions, true)) {
+    header('Allow: POST'); respond(['error' => 'Use POST for this action.'], 405);
+}
+if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 12 * 1024 * 1024) respond(['error' => 'Request too large.'], 413);
+if ($method === 'POST') {
+    $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+    $fetchSite = (string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
+    $expectedOrigin = isset($SITE_ORIGIN) ? rtrim((string)$SITE_ORIGIN, '/') : (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? ''));
+    if ($fetchSite === 'cross-site' || ($origin !== '' && ($origin === 'null' || !hash_equals($expectedOrigin, $origin)))) {
+        respond(['error' => 'Cross-origin writes are not allowed.'], 403);
+    }
+}
+require_once __DIR__ . '/lib/pages.php';
+$PAGES_DIR = $BLOG_DIR . '/.pages';
+if (in_array($action, ['pages', 'page', 'page-html'], true)) page_public($action, $PAGES_DIR);
 
 /* ----------------------------------------------------------------- 访问统计 */
 
@@ -594,6 +628,12 @@ if ($action === 'peek' || $action === 'counter') {
  * 公开给任何人。现在只按需返回"该看到的那些字段"。
  */
 
+// Lock before reading: an atomic rename alone cannot protect read-modify-write.
+if (in_array($action, ['add', 'edit', 'delete', 'restore', 'trash-purge'], true)) {
+    $postLock = @fopen($BLOG_DIR . '/.write.lock', 'c+');
+    if (!$postLock || !flock($postLock, LOCK_EX)) respond(['error' => 'Cannot lock article storage.'], 503);
+    register_shutdown_function(static function () use ($postLock): void { flock($postLock, LOCK_UN); fclose($postLock); });
+}
 $raw = raw_blocks($MD_FILE);
 
 if ($action === 'list') {
@@ -606,6 +646,31 @@ if ($action === 'list') {
     }
     sort_posts($items);
     respond(['success' => true, 'items' => $items]);
+}
+
+if ($action === 'search') {
+    $query = trim((string)($_GET['q'] ?? ''));
+    $tag = trim((string)($_GET['tag'] ?? ''));
+    if (mb_strlen($query) > 80 || mb_strlen($tag) > 80) respond(['error' => 'Search terms are too long.'], 400);
+    $terms = preg_split('/\s+/u', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $items = [];
+    foreach ($raw as $i => $block) {
+        if (is_blank($block) || deleted_at($block) !== null) continue;
+        $meta = post_meta($block, $i);
+        if ($tag !== '' && !in_array(mb_strtolower($tag), array_map('mb_strtolower', $meta['tags']), true)) continue;
+        $searchBody = (string)preg_replace('/^#{1,6}\s+/m', '', body_of($block));
+        $text = plain_text(str_replace(['```', '~~~', '|'], ['', '', ' '], $searchBody));
+        $haystack = mb_strtolower($meta['title'] . ' ' . implode(' ', $meta['tags']) . ' ' . $text);
+        foreach ($terms as $term) { if (mb_strpos($haystack, $term) === false) continue 2; }
+        $offset = $terms ? mb_stripos($text, $terms[0]) : false;
+        $start = $offset === false ? 0 : max(0, $offset - 32);
+        $meta['summary'] = ($start ? '…' : '') . mb_substr($text, $start, 150) . (mb_strlen($text) > $start + 150 ? '…' : '');
+        $items[] = $meta;
+    }
+    sort_posts($items);
+    $total = count($items);
+    $page = max(1, min(10000, (int)($_GET['page'] ?? 1)));
+    respond(['success' => true, 'items' => array_slice($items, ($page - 1) * 20, 20), 'total' => $total, 'page' => $page, 'per_page' => 20]);
 }
 
 if ($action === 'post') {
@@ -742,7 +807,6 @@ if ($action === 'login') {
 
     $password = (string)($_POST['password'] ?? '');
     if (!check_password((string)$EXPECTED_HASH, $password)) {
-        record_failure($SESSION_DIR, $LOGIN_WINDOW);
         usleep(400000);                    // 再加一点延时
         respond(['error' => 'Access denied.'], 403);
     }
@@ -767,6 +831,8 @@ $sid = (string)($_POST['sid'] ?? '');
 if (!session_valid($SESSION_DIR, $sid)) {
     respond(['error' => 'Access denied. Please sign in again.'], 403);
 }
+
+if (in_array($action, ['pages-admin', 'page-save', 'page-delete'], true)) page_admin($action, $PAGES_DIR);
 
 /* ----------------------------------------------------------------- 图片上传 */
 
@@ -799,6 +865,13 @@ if ($action === 'upload') {
         respond(['error' => 'Cannot create image directory.'], 500);
     }
 
+    $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+    if (!isset($types[$info[2]]) || $info[0] > 16000 || $info[1] > 16000 || $info[0] * $info[1] > 40000000) {
+        respond(['error' => 'Unsupported image or excessive dimensions (max 40 megapixels).'], 400);
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if ($mime !== $info['mime']) respond(['error' => 'Image MIME type mismatch.'], 400);
+    $ext = $types[$info[2]];
     $name = 'img_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     if (!move_uploaded_file($file['tmp_name'], $IMG_DIR . '/' . $name)) {
         respond(['error' => 'Failed to save image.'], 500);
@@ -810,6 +883,9 @@ if ($action === 'upload') {
 /* ---------------------------------------------------------- 文章：增 / 改 / 删 / 恢复 */
 
 $content = (string)($_POST['content'] ?? '');
+if (in_array($action, ['add', 'edit'], true) && (strlen($content) > 1024 * 1024 || str_contains($content, SEPARATOR) || !mb_check_encoding($content, 'UTF-8'))) {
+    respond(['error' => 'Invalid article: UTF-8 required, max 1 MB, reserved separator forbidden.'], 400);
+}
     // 同 req_post_id 的理由：别让 'abc' 这种被 (int) 悄悄变成第 0 篇。
     // 这里保留"没传 id = -1"的老语义（清空回收站要用到）。
     $id      = req_post_id() ?? -1;
@@ -897,29 +973,28 @@ if ($action === 'trash') {
 
 if ($action === 'trash-purge') {
     if ($id >= 0) {
-        // 彻底删掉一块——注意：这一步会让后面的文章下标前移，链接会变
+        // 删除正文但保留编号空位，已分享链接和其他文章评论保持稳定
         if (!is_valid_post($raw, $id) || deleted_at($raw[$id]) === null) {
             respond(['error' => 'Trash item not found.'], 404);
         }
         $title = title_of($raw[$id]);
-        array_splice($raw, $id, 1);
+        $raw[$id] = ''; // A permanent tombstone preserves all other IDs and comment ownership.
         write_raw($MD_FILE, $raw, $BACKUP_DIR);
         // 文章都彻底删了，它的评论也一起清掉（软删除阶段是留着的，撤销删除评论还在）
-        $cf = comment_file($COMMENT_DIR, $id);
-        if (is_file($cf)) {
-            @unlink($cf);
-            @unlink($cf . '.lock');
-        }
+        purge_comments(comment_file($COMMENT_DIR, $id), $COMMENT_DIR . '/.backup');
         respond(['success' => true, 'message' => 'Permanently deleted.', 'title' => $title]);
     }
 
-    $kept = [];
-    foreach ($raw as $block) {
-        if (is_blank($block) || deleted_at($block) === null) {
-            $kept[] = $block;
+    $kept = $raw;
+    $purged = [];
+    foreach ($raw as $index => $block) {
+        if (!is_blank($block) && deleted_at($block) !== null) {
+            $kept[$index] = '';
+            $purged[] = $index;
         }
     }
     write_raw($MD_FILE, $kept, $BACKUP_DIR);
+    foreach ($purged as $index) purge_comments(comment_file($COMMENT_DIR, $index), $COMMENT_DIR . '/.backup');
     respond(['success' => true, 'message' => 'Trash emptied.']);
 }
 

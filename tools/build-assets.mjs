@@ -7,13 +7,16 @@ for (const [entry, outfile] of [
     ['editor/visual-editor.js', 'js/visual-editor.js'],
     ['editor/highlight.js', 'js/highlight.min.js'],
     ['js/blog.js', 'js/blog.min.js'],
-    ['js/console.js', 'js/console.min.js']
+    ['js/console.js', 'js/console.min.js'],
+    ['js/features.js', 'js/features.min.js'],
+    ['js/pages.js', 'js/pages.min.js'],
+    ['js/pages-admin.js', 'js/pages-admin.min.js']
 ]) {
     await build({ entryPoints: [entry], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile, legalComments: 'linked' });
     outputs.push(outfile);
 }
 for (const [entries, outfile] of [
-    [['css/style.css', 'css/reading.css'], 'css/style.min.css'],
+    [['css/style.css', 'css/reading.css', 'css/features.css'], 'css/style.min.css'],
     [['css/editor.css'], 'css/editor.min.css'],
     [['css/highlight.css'], 'css/highlight.min.css']
 ]) {
@@ -49,7 +52,7 @@ console.table(report);
 
 // Inline the small fail-safe before stylesheets so a slow main bundle cannot trap the page.
 const loading = await transform(await fs.readFile('js/loading.js', 'utf8'), { minify: true, target: 'es2020' });
-for (const name of ['index.html', 'post.html', 'archive.html', 'about.html']) {
+for (const name of ['index.html', 'post.html', 'archive.html', 'about.html', 'pages.html', 'page.html']) {
     const html = await fs.readFile(name, 'utf8');
     await fs.writeFile(name, html.replace(/<!-- loading-bootstrap:start -->[\s\S]*?<!-- loading-bootstrap:end -->/,
         '<!-- loading-bootstrap:start --><script>' + loading.code.trim() + '</script><!-- loading-bootstrap:end -->'));

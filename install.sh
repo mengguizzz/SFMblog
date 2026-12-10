@@ -235,6 +235,16 @@ server {
 
     location ^~ /blogs/    { deny all; }
     location ^~ /comments/ { deny all; }
+    location ^~ /lib/ { deny all; }
+    location ^~ /tools/ { deny all; }
+    location ^~ /tests/ { deny all; }
+    location ^~ /editor/ { deny all; }
+    location ^~ /node_modules/ { deny all; }
+    location ^~ /src/images/ {
+        if (\$uri !~* "\\.(jpg|jpeg|png|gif|webp)\$") { return 403; }
+        try_files \$uri =404;
+        add_header X-Content-Type-Options nosniff always;
+    }
     location = /config.php { deny all; }
     location ~ /\.         { deny all; }
     location ~* \.(bak|tmp)$ { deny all; }
@@ -292,5 +302,5 @@ say ""
 
 if [ "$DO_SERVE" -eq 1 ]; then
     say "${DIM}正在起本地预览（Ctrl+C 结束）…${N}"
-    cd "$DIR" && exec php -S "127.0.0.1:$PORT"
+    cd "$DIR" && exec php -S "127.0.0.1:$PORT" tools/dev-router.php
 fi

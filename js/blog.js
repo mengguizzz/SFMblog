@@ -377,7 +377,7 @@
     /* ------------------------------------------------------- index: cards */
     function postCard(post, i) {
         var tags = post.tags.map(function (t) {
-            return '<span class="tag">' + esc(t) + '</span>';
+            return '<a class="tag" href="archive.html?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a>';
         }).join('');
 
         var summary = post.summary
@@ -385,10 +385,9 @@
             : '';
 
         return '<article class="post-card glass sheen" data-reveal style="--d:' + (i || 0) + '">' +
-            '<a class="post-card-link" href="post.html?id=' + post.id + '">' +
-            '<div class="post-card-top"><span class="tag-row">' + tags + '</span>' +
+            '<div class="post-card-top post-card-meta"><span class="tag-row">' + tags + '</span>' +
             '<time class="post-date" datetime="' + esc(post.dateISO) + '">' + esc(post.date || '未标注日期') + '</time>' +
-            '</div>' +
+            '</div><a class="post-card-link" href="post.html?id=' + post.id + '">' +
             '<h3 class="post-card-title">' + esc(post.title) + '</h3>' +
             summary +
             '<div class="post-card-foot">' +
@@ -439,6 +438,18 @@
             return;
         }
 
+        var filters = new URLSearchParams(location.search);
+        posts = posts.filter(function (post) {
+            var tag = filters.get('tag'), year = filters.get('year'), query = (filters.get('q') || '').trim().toLocaleLowerCase();
+            return (!tag || post.tags.some(function (value) { return value.toLocaleLowerCase() === tag.toLocaleLowerCase(); })) &&
+                (!year || (post.dateISO || post.date).slice(0, 4) === year) &&
+                (!query || (post.title + ' ' + post.summary + ' ' + post.tags.join(' ')).toLocaleLowerCase().includes(query));
+        });
+        if (!posts.length) {
+            box.innerHTML = '<div class="empty-state">没有符合筛选条件的文章，可以调整标签或关键词。</div>';
+            var emptyStats = $('#archive-stats'); if (emptyStats) emptyStats.replaceChildren();
+            return;
+        }
         // 顶部统计
         var statsBox = $('#archive-stats');
         if (statsBox) {
@@ -469,7 +480,7 @@
 
         box.innerHTML = groups.map(function (g) {
             var items = g.items.map(function (p, n) {
-                var tags = p.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+                var tags = p.tags.map(function (t) { return '<a class="tag" href="archive.html?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a>'; }).join('');
                 var short = (p.dateISO || p.date).slice(5) || '--';
                 return '<a class="timeline-item" data-reveal style="--d:' + Math.min(n, 6) + '" href="post.html?id=' + p.id + '">' +
                     '<span class="timeline-date">' + esc(short || '--') + '</span>' +
@@ -484,6 +495,8 @@
         }).join('');
     }
 
+    window.sfmbRenderArchive = renderArchive;
+
     /* ------------------------------------------------------------ article */
     function slug(text, used) {
         var base = String(text).trim().toLowerCase()
@@ -497,7 +510,7 @@
 
     function decorateContent(root, usedIds) {
         // 标题锚点
-        $$('h2, h3', root).forEach(function (h) {
+        $$('h1, h2, h3, h4, h5, h6', root).forEach(function (h) {
             if (!h.id) h.id = slug(h.textContent, usedIds);
             var a = document.createElement('a');
             a.className = 'h-anchor';
@@ -568,13 +581,13 @@
     function buildToc(root) {
         var toc = $('#toc');
         if (!toc) return;
-        var heads = $$('h2, h3', root);
+        var heads = $$('h1, h2, h3, h4, h5, h6', root);
         if (heads.length < 2) return;
 
         toc.hidden = false;
         toc.innerHTML = '<div class="toc-title">目录</div>' +
             heads.map(function (h) {
-                return '<a href="#' + h.id + '" class="' + (h.tagName === 'H3' ? 'lv3' : '') + '">' +
+                return '<a href="#' + h.id + '" class="' + (Number(h.tagName.slice(1)) > 2 ? 'lv3' : '') + '">' +
                     esc(h.textContent.replace(/#$/, '')) + '</a>';
             }).join('');
 
@@ -680,7 +693,7 @@
         parts.push('<span>约 ' + post.minutes + ' 分钟</span>');
         meta.innerHTML = parts.join('<span class="dot"></span>') +
             '<span class="dot"></span>' + post.tags.map(function (t) {
-                return '<span class="tag">' + esc(t) + '</span>';
+                return '<a class="tag" href="archive.html?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a>';
             }).join('');
 
         // 管理员：编辑入口
@@ -1604,7 +1617,7 @@
         initTheme();
         initNav();
         initToTop();
-        var primary = Promise.allSettled([renderIndex(), renderArchive(), renderPost()]);
+        var primary = Promise.allSettled([renderIndex(), renderArchive(), renderPost(), window.sfmbPagesReady || Promise.resolve()]);
         primary.then(function () {
             initReveal();
             if (window.sfmbObserveReveal) window.sfmbObserveReveal();

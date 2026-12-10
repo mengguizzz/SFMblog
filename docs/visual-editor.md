@@ -30,11 +30,11 @@ npm audit：0 项漏洞；npm run build:editor、node --check 和 git diff --che
 
 升级前备份现网代码、blogs/、comments/、src/images/ 和 config.php。覆盖本次改动的 console.html、css/editor.css、js/console.js、js/visual-editor.js、js/blog.js 以及 js/vendor/ 目录；无需覆盖现网文章、评论、图片和密钥。先在测试环境使用 PHP 验证登录、旧文、新建、保存、上传、删除恢复，再上线。回滚时恢复旧版代码即可，编辑器没有修改数据库格式。
 
-本地预览使用 D:\SFMblog-Improve-20261210\work\preview-server.cjs，运行 node 后访问 http://127.0.0.1:8766/console.html?edit_id=0。此服务仅监听本机，API 在内存中演示，不是生产 PHP 服务；重启丢弃演示发布及图片。本机浏览器草稿仍会保留。
+本地预览使用 D:\SFMblog-Improve-20261210\work\preview-server.cjs，运行 node 后访问 http://127.0.0.1:8766/console.html?edit_id=0。此服务仅监听本机，API 代理到 8767 端口的真实 PHP。数据保存在 D:\SFMblog-Improve-20261210\work\php-preview，与仓库示例及线上数据隔离。本机浏览器草稿仍会保留。
 
 ## 后续建议
 
-1. 给文章增加稳定 ID，避免永久删除导致后续文章链接变化，需要旧链接兼容迁移。
+1. 已通过保留永久删除编号占位解决后续链接和评论改号问题。
 2. 服务端草稿与编辑冲突检测，支持多设备继续写作。
 3. 降低前台外部 CDN 依赖，并检查真实手机阅读性能。
 4. 站点标题等改成统一配置，避免演示站名称和实际站点混用。
@@ -54,3 +54,5 @@ npm audit：0 项漏洞；npm run build:editor、node --check 和 git diff --che
 自动化：npm ci、npm run build、npm test。浏览器默认使用本机 Chrome（Windows 标准路径），可通过 CHROME_PATH 指定；无本机 Chrome 时先 npx playwright install chromium。测试使用本机临时端口和模拟 API，不能替代真实 PHP/Nginx 验收。截图在忽略的 test-results/ 中。测试包含字号与代码语言刷新往返、阅读页高亮、安全过滤、上传成功/失败、旧文章原文保护、手机横向溢出、慢网动画、跳过加载、网络失败、主脚本失效超时、无 JavaScript 的静态可读性。
 
 性能数字是本地构建文件大小及预压缩大小，不代表已经测量线上延迟或真实访客 Core Web Vitals。当前没有更改线上网站或 GitHub 远程分支。
+
+第三版已加入真实 PHP 接口与浏览器集成测试（`npm run test:php`），覆盖独立页面、沙箱边界、鉴权、搜索、上传和稳定文章编号。生产 Nginx 配置仍需在服务器上单独验证。

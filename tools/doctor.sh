@@ -116,7 +116,7 @@ if [ -z "$CHK" ]; then
     warn "没有可用的地址，跳过"
 else
     EXPOSED=0
-    for p in /blogs/default.md /blogs/counter.txt /blogs/.backup/default.md.bak /comments/1.json /config.php; do
+    for p in /blogs/default.md /blogs/counter.txt /blogs/.backup/default.md.bak /comments/1.json /config.php /lib/pages.php /tools/dev-router.php /tests/php-api.cjs /editor/main.js /node_modules/package.json; do
         code="$(curl -s -o /dev/null -w '%{http_code}' -m 8 "$CHK$p")"
         case "$code" in
             403|404) ok "$p -> $code" ;;

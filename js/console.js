@@ -491,7 +491,7 @@
                 bPurge.className = 'purge';
                 bPurge.textContent = '彻底删除';
                 bPurge.addEventListener('click', async function () {
-                    if (!confirm('彻底删除「' + it.title + '」？\n\n这次是真的从 default.md 里移除，无法再恢复。\n注意：后面的文章编号会前移，已经分享出去的链接可能失效。')) return;
+                    if (!confirm('彻底删除「' + it.title + '」？\n\n这次是真的从 default.md 里移除，无法再恢复。\n其它文章编号和链接保持不变。')) return;
                     try {
                         await apiCall({ action: 'trash-purge', id: it.id });
                         toast('已彻底删除', 'ok');

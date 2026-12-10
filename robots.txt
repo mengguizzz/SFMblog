@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /api.php
+Disallow: /console.html
+Disallow: /login.html
+Disallow: /pages-admin.html
+Disallow: /blogs/
+Disallow: /comments/
+Disallow: /lib/
+Disallow: /tools/
+Disallow: /tests/
+Disallow: /editor/
+Disallow: /node_modules/

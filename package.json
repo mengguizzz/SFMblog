@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node tools/build-assets.mjs",
     "build:editor": "npm run build",
-    "test": "node tests/browser.cjs"
+    "test": "node tests/browser.cjs",
+    "test:php": "node tests/php-api.cjs"
   },
   "repository": {
     "type": "git",

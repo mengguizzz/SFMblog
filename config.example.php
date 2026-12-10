@@ -26,3 +26,6 @@ $EXPECTED_HASH = '$2y$12$在这里粘贴 tools/make-password.php 的输出';
  * 不写这一行就用默认值 true。
  */
 // $COMMENT_MODERATE = true;
+
+// HTTPS reverse proxies may set this explicitly for same-origin write validation.
+// $SITE_ORIGIN = 'https://ztyou.cn';
