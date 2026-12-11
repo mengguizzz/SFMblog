@@ -6,7 +6,8 @@
     "build": "node tools/build-assets.mjs",
     "build:editor": "npm run build",
     "test": "node tests/browser.cjs",
-    "test:php": "node tests/php-api.cjs"
+    "test:php": "node tests/php-api.cjs",
+    "test:pages": "node tests/pages-demo.cjs"
   },
   "repository": {
     "type": "git",

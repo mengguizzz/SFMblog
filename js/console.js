@@ -113,7 +113,9 @@
             button.setAttribute('aria-pressed', String(active));
         });
         $('block-style').value = editor.isActive('heading') ? String(editor.getAttributes('heading').level) : 'paragraph';
+        if (blockButton) blockButton.textContent = editor.isActive('heading') ? '标题 ' + editor.getAttributes('heading').level : '正文';
         $('font-size').value = editor.isActive('fontSize') ? String(editor.getAttributes('fontSize').size) : '';
+        if (sizeButton) sizeButton.textContent = $('font-size').value ? $('font-size').value + ' px' : '字号';
         $('code-actions').hidden = !editor.isActive('codeBlock');
         var language = editor.getAttributes('codeBlock').language || 'plaintext';
         var languageSelect = $('code-language');
@@ -129,11 +131,62 @@
         else chain.setHeading({ level: Number(this.value) }).run();
         updateToolbar();
     });
+    // Native option popups cannot reliably report hover, so use ordinary buttons.
+    var sizeSelect = $('font-size'), sizeWrap = document.createElement('div');
+    sizeWrap.className = 'font-picker'; sizeSelect.parentElement.after(sizeWrap);
+    sizeSelect.parentElement.hidden = true;
+    var sizeButton = document.createElement('button'); sizeButton.type = 'button'; sizeButton.className = 'tool'; sizeButton.id = 'font-size-toggle'; sizeButton.textContent = '字号'; sizeButton.setAttribute('aria-label', '字号：选中文字后悬停预览，点击应用'); sizeButton.setAttribute('aria-expanded', 'false'); sizeButton.setAttribute('aria-controls', 'font-size-options');
+    var sizeMenu = document.createElement('div'); sizeMenu.id = 'font-size-options'; sizeMenu.className = 'font-size-options'; sizeMenu.hidden = true;
+    sizeWrap.append(sizeButton, sizeMenu);
+    function clearSizePreview() { editor.commands.previewFontSize(null); }
+    function closeSizes() { clearSizePreview(); sizeMenu.hidden = true; sizeButton.setAttribute('aria-expanded', 'false'); }
+    Array.from(sizeSelect.options).forEach(function (option) {
+        var button = document.createElement('button'); button.type = 'button'; button.textContent = option.textContent; button.dataset.size = option.value;
+        button.addEventListener('mousedown', e => e.preventDefault());
+        function preview() { editor.commands.previewFontSize(option.value ? Number(option.value) : null); }
+        button.addEventListener('mouseenter', preview); button.addEventListener('focus', preview);
+        button.addEventListener('mouseleave', clearSizePreview); button.addEventListener('blur', clearSizePreview);
+        button.addEventListener('click', function () { closeSizes(); sizeSelect.value = option.value; sizeSelect.dispatchEvent(new Event('change')); });
+        sizeMenu.appendChild(button);
+    });
+    sizeButton.addEventListener('mousedown', e => e.preventDefault());
+    sizeButton.addEventListener('click', function () { if (!sizeMenu.hidden) closeSizes(); else { sizeMenu.hidden = false; sizeButton.setAttribute('aria-expanded', 'true'); } });
+    document.addEventListener('pointerdown', function (e) { if (!sizeWrap.contains(e.target)) closeSizes(); });
+    sizeWrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); closeSizes(); sizeButton.focus(); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sizeMenu.hidden = false; sizeButton.setAttribute('aria-expanded', 'true'); var buttons = Array.from(sizeMenu.children), index = buttons.indexOf(document.activeElement); buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus(); }
+    });
+    sizeWrap.addEventListener('focusout', function () { setTimeout(function () { if (!sizeWrap.contains(document.activeElement)) closeSizes(); }, 0); });
     $('font-size').addEventListener('change', function () {
         var chain = editor.chain().focus();
         if (this.value) chain.setMark('fontSize', { size: Number(this.value) }).run();
         else chain.unsetMark('fontSize').run();
         updateToolbar();
+    });
+    var blockSelect = $('block-style'), blockWrap = document.createElement('div'); blockWrap.className = 'font-picker'; blockSelect.parentElement.after(blockWrap); blockSelect.parentElement.hidden = true;
+    var blockButton = document.createElement('button'); blockButton.type = 'button'; blockButton.className = 'tool'; blockButton.id = 'block-style-toggle'; blockButton.textContent = '段落样式'; blockButton.setAttribute('aria-expanded', 'false'); blockButton.setAttribute('aria-controls', 'block-style-options');
+    var blockMenu = document.createElement('div'); blockMenu.className = 'font-size-options'; blockMenu.id = 'block-style-options'; blockMenu.hidden = true; blockWrap.append(blockButton, blockMenu);
+    function closeBlocks() { editor.commands.previewFormat(null); blockMenu.hidden = true; blockButton.setAttribute('aria-expanded', 'false'); }
+    Array.from(blockSelect.options).forEach(function (option) {
+        var button = document.createElement('button'); button.type = 'button'; button.textContent = option.textContent; button.dataset.blockPreview = option.value;
+        button.addEventListener('mousedown', e => e.preventDefault());
+        function preview() { editor.commands.previewFormat(option.value); }
+        button.addEventListener('mouseenter', preview); button.addEventListener('focus', preview);
+        button.addEventListener('mouseleave', () => editor.commands.previewFormat(null)); button.addEventListener('blur', () => editor.commands.previewFormat(null));
+        button.addEventListener('click', function () { closeBlocks(); blockSelect.value = option.value; blockSelect.dispatchEvent(new Event('change')); }); blockMenu.appendChild(button);
+    });
+    blockButton.addEventListener('mousedown', e => e.preventDefault());
+    blockButton.addEventListener('click', function () { closeSizes(); if (blockMenu.hidden) { blockMenu.hidden = false; blockButton.setAttribute('aria-expanded', 'true'); } else closeBlocks(); });
+    document.addEventListener('pointerdown', e => { if (!blockWrap.contains(e.target)) closeBlocks(); });
+    blockWrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); closeBlocks(); blockButton.focus(); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); blockMenu.hidden = false; blockButton.setAttribute('aria-expanded', 'true'); var buttons = Array.from(blockMenu.children), index = buttons.indexOf(document.activeElement); buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus(); }
+    });
+    blockWrap.addEventListener('focusout', function () { setTimeout(function () { if (!blockWrap.contains(document.activeElement)) closeBlocks(); }, 0); });
+    document.querySelectorAll('[data-md="bold"], [data-md="italic"], [data-md="strike"], [data-md="code"]').forEach(function (button) {
+        button.addEventListener('mouseenter', () => { if (!editor.isActive(button.dataset.md)) editor.commands.previewFormat(button.dataset.md); });
+        button.addEventListener('mouseleave', () => editor.commands.previewFormat(null));
+        button.addEventListener('click', () => editor.commands.previewFormat(null));
     });
     $('code-language').addEventListener('change', function () {
         editor.chain().focus().updateAttributes('codeBlock', { language: this.value }).run();

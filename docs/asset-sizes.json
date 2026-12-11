@@ -1,9 +1,9 @@
 [
   {
     "file": "js/visual-editor.js",
-    "bytes": 626791,
-    "gzip": 199412,
-    "brotli": 169616
+    "bytes": 628546,
+    "gzip": 200179,
+    "brotli": 170283
   },
   {
     "file": "js/highlight.min.js",
@@ -19,9 +19,9 @@
   },
   {
     "file": "js/console.min.js",
-    "bytes": 19385,
-    "gzip": 6318,
-    "brotli": 5513
+    "bytes": 23711,
+    "gzip": 7187,
+    "brotli": 6279
   },
   {
     "file": "js/features.min.js",
@@ -49,9 +49,9 @@
   },
   {
     "file": "css/editor.min.css",
-    "bytes": 6468,
-    "gzip": 2020,
-    "brotli": 1717
+    "bytes": 7128,
+    "gzip": 2209,
+    "brotli": 1877
   },
   {
     "file": "css/highlight.min.css",

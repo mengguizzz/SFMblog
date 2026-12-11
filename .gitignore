@@ -12,3 +12,12 @@ Thumbs.db
 # Editor build dependencies
 node_modules/
 test-results/
+
+# Private runtime state must never be pushed to a public repository.
+blogs/.sessions/
+blogs/.backup/
+blogs/.pages/
+blogs/.write.lock
+comments/.backup/
+comments/.rate.json
+comments/*.lock

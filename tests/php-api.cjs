@@ -49,6 +49,11 @@ let browser;
     assert.ok(ready, 'PHP server unavailable: ' + serverLog);
     const login = await call('login', { password }); assert.equal(login.status, 200); const sid = login.data.sid; assert.match(sid, /^[a-f0-9]{64}$/);
     assert.equal((await call('all', { sid: 'invalid' })).status, 403);
+    for (const action of ['all', 'add', 'edit', 'delete', 'restore', 'trash-purge', 'page-save', 'page-delete', 'pages-admin', 'comments-admin', 'upload']) {
+        assert.equal((await call(action, { id: 0, slug: 'unauthorized', content: '# injected', html: '<script>alert(1)</script>' })).status, 403, action + ' without session');
+    }
+    assert.equal(fs.readFileSync(path.join(fixtureRoot, 'blogs/default.md'), 'utf8'), original);
+
     assert.equal((await call('add', {}, { method: 'GET' })).status, 405);
     assert.equal((await call('edit', { sid, id: 0, content: 'x' }, { headers: { Origin: 'https://attacker.invalid', 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
     assert.equal((await call('edit', { sid, id: 0, content: 'x' }, { headers: { Origin: 'null' } })).status, 403);

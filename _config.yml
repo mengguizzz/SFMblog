@@ -1,0 +1,17 @@
+# Only static public assets belong in the GitHub Pages demonstration.
+exclude:
+  - blogs
+  - comments
+  - api.php
+  - config.php
+  - config.example.php
+  - lib
+  - tools
+  - tests
+  - editor
+  - node_modules
+  - package.json
+  - package-lock.json
+  - install.sh
+  - test-results
+  - work

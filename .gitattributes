@@ -24,3 +24,6 @@
 *.ico  binary
 *.moc3 binary
 *.woff2 binary
+
+# Generated syntax grammars contain intentional whitespace inside template strings.
+js/visual-editor.js -whitespace

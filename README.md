@@ -326,3 +326,5 @@ marked.js（MIT）、highlight.js（BSD-3-Clause）、
 新增中文全文搜索（导航搜索按钮或 Ctrl/Cmd+K）、标签/年份归档筛选、手机文章目录，以及管理员独立页面工作台 `pages-admin.html`。独立页面支持可视化文档和沙箱 HTML，发布后从 `pages.html` 访问。使用方法、权限边界与部署注意事项见 [安全与扩展说明](docs/security-and-pages.md)。
 
 真实 PHP 集成测试：`npm run test:php`；需要 PHP 8+、mbstring、fileinfo 和本机 Chrome。可以设置 `PHP_BIN`、`PHP_EXT_DIR`、`CHROME_PATH`。测试在隔离目录内操作示例数据，不使用本站真实数据。
+
+文章写作台支持字号、段落样式和常用文字格式的悬停预览，移开恢复、点击应用。GitHub Pages 仅提供示例数据的只读体验；完整保存/发布功能使用 PHP 站点。本地会话、独立页面和私有备份已加入 Git 忽略规则，不应提交到公开仓库。
