@@ -205,6 +205,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await staticPage.locator('#site-loader').isVisible(), false);
         assert.equal(await staticPage.locator('h1').isVisible(), true);
         await noJS.close();
+        assert.equal(await page.locator('.nav-links a[href="pages.html"]').count(), 0);
         console.log('PASS: document styles and font-size round trip, code languages and live highlighting, draft recovery, public rendering and sanitizer, table rows, legacy metadata preservation, image upload success/failure, mobile overflow, slow loading and skip, network error, script failure fallback, no-JS readability, no browser exceptions.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

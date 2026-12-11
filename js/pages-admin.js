@@ -1,12 +1,12 @@
 (function () {
     'use strict';
-    var $ = id => document.getElementById(id), dirty = false, loading = false, revision = '', currentMode = 'document', busy = false;
+    var $ = id => document.getElementById(id), dirty = false, loading = false, revision = '', currentMode = 'document', busy = false, activeSlug = '', previewTimer;
     var sid = sessionStorage.getItem('sfmb_sid');
     if (!sid) { location.replace('login.html'); return; }
     var editor = SFMBVisualEditor.create({ element: $('visual-editor'), onUpdate: function () { if (!loading) markDirty(); }, onSelectionUpdate: function () {}, upload: function () { status('页面编辑暂不支持直接上传，可在文章写作台上传后使用图片地址。'); } });
     function status(text) { $('page-status').textContent = text; }
     function setBusy(value) { busy = value; editor.setEditable(!value, false); document.querySelectorAll('.page-admin input, .page-admin select, .page-admin button, .page-admin textarea').forEach(el => { el.disabled = value; }); }
-    function markDirty() { dirty = true; status('有未保存的修改'); }
+    function markDirty() { dirty = true; status('有未保存的修改'); clearTimeout(previewTimer); if (!$('page-preview-pane').hidden) previewTimer = setTimeout(renderPagePreview, 500); }
     async function api(fields) {
         var data = new FormData(); data.set('sid', sid); Object.entries(fields).forEach(pair => data.set(pair[0], pair[1]));
         var response = await fetch('./api.php', { method: 'POST', body: data }); var body = await response.json();
@@ -26,7 +26,7 @@
             var result = await api({ action: 'pages-admin' }); $('admin-pages').replaceChildren();
             result.items.forEach(page => {
                 var button = document.createElement('button'); button.type = 'button'; button.textContent = page.title + (page.published ? ' · 已发布' : ' · 草稿');
-                button.addEventListener('click', () => load(page.slug)); $('admin-pages').appendChild(button);
+                button.classList.toggle('is-current', page.slug === activeSlug); if (page.slug === activeSlug) button.setAttribute('aria-current', 'true'); button.addEventListener('click', () => load(page.slug)); $('admin-pages').appendChild(button);
             });
             if (!result.items.length) $('admin-pages').textContent = '还没有页面，点击新建开始。';
         } catch (e) { status(e.message); }
@@ -36,18 +36,18 @@
         setBusy(true);
         try {
             var page = (await api({ action: 'pages-admin', slug })).page;
-            loading = true; mode(page.mode); $('page-name').value = page.title; $('page-slug').value = page.slug; $('page-slug').readOnly = true; $('page-published').checked = page.published; revision = page.revision || page.updated;
+            loading = true; activeSlug = page.slug; mode(page.mode); $('page-name').value = page.title; $('page-slug').value = page.slug; $('page-slug').readOnly = true; $('page-published').checked = page.published; revision = page.revision || page.updated;
             $('page-html').value = page.html;
             if (page.mode === 'document') { var parsed = new DOMParser().parseFromString(page.html, 'text/html'); editor.commands.setContent((parsed.getElementById('page-document') || parsed.body).innerHTML); }
             $('page-delete').hidden = false; $('page-live').href = 'page.html?slug=' + encodeURIComponent(page.slug); $('page-live').hidden = !page.published;
-            $('page-admin-preview').hidden = true; loading = false; dirty = false; status(page.published ? '已发布' : '已存为服务端草稿');
+            togglePagePreview(false); $('page-copy-link').hidden = !page.published; loading = false; dirty = false; list(); status(page.published ? '已发布' : '已存为服务端草稿');
         } catch (e) { loading = false; status(e.message); } finally { setBusy(false); }
     }
     function fresh() {
         if (busy || (dirty && !confirm('当前页面尚未保存，仍然新建？'))) return;
-        delete $('page-slug').dataset.manual;
+        delete $('page-slug').dataset.manual; activeSlug = ''; document.querySelectorAll('#admin-pages button').forEach(button => { button.classList.remove('is-current'); button.removeAttribute('aria-current'); });
         loading = true; editor.commands.clearContent(); $('page-name').value = ''; $('page-slug').value = ''; $('page-slug').readOnly = false; $('page-html').value = ''; $('page-published').checked = false;
-        revision = ''; mode('document'); dirty = false; loading = false; $('page-delete').hidden = true; $('page-live').hidden = true; $('page-admin-preview').hidden = true; status('尚未保存');
+        revision = ''; mode('document'); dirty = false; loading = false; $('page-delete').hidden = true; $('page-live').hidden = true; togglePagePreview(false); $('page-copy-link').hidden = true; status('尚未保存');
     }
     $('page-new').addEventListener('click', fresh);
     $('page-name').addEventListener('input', function () {
@@ -68,9 +68,18 @@
         button.addEventListener('mousedown', e => e.preventDefault());
         button.addEventListener('click', function () { var chain = editor.chain().focus(), command = this.dataset.pageCommand; if (command === 'heading') chain.toggleHeading({ level: 2 }).run(); else if (command === 'table') chain.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run(); else chain[command]().run(); });
     });
-    $('page-preview-toggle').addEventListener('click', function () {
-        var frame = $('page-admin-preview'); frame.hidden = !frame.hidden;
-        if (!frame.hidden) frame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'unsafe-inline\';style-src \'unsafe-inline\';img-src data: https: ' + location.origin + ';connect-src \'none\';form-action \'none\';base-uri \'none\'">' + content();
+    function renderPagePreview() {
+        if ($('page-preview-pane').hidden) return;
+        $('page-admin-preview').srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'unsafe-inline\';style-src \'unsafe-inline\';img-src data: https: ' + location.origin + ';connect-src \'none\';form-action \'none\';base-uri \'none\'">' + content();
+    }
+    function togglePagePreview(show) {
+        clearTimeout(previewTimer); $('page-preview-pane').hidden = !show; $('page-admin-preview').hidden = !show; $('page-canvas').classList.toggle('with-preview', show);
+        $('page-preview-toggle').textContent = show ? '关闭预览' : '显示预览'; $('page-preview-toggle').setAttribute('aria-pressed', String(show)); if (show) renderPagePreview();
+    }
+    $('page-preview-toggle').addEventListener('click', function () { togglePagePreview($('page-preview-pane').hidden); });
+    $('page-copy-link').addEventListener('click', async function () {
+        var url = new URL($('page-live').getAttribute('href'), location.href).href;
+        try { await navigator.clipboard.writeText(url); status('公开链接已复制'); } catch (e) { status('复制链接：' + url); }
     });
     $('page-export').addEventListener('click', function () { var url = URL.createObjectURL(new Blob([content()], { type: 'text/html;charset=utf-8' })); var link = document.createElement('a'); link.href = url; link.download = ($('page-slug').value.replace(/[^a-z0-9-]/g, '') || 'page') + '.html'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
     $('page-save').addEventListener('click', async function () {
@@ -84,13 +93,14 @@
         var fields = { action: 'page-save', slug, title: $('page-name').value.trim(), mode: currentMode, html, published: $('page-published').checked ? '1' : '0', revision };
         try {
             var result = await api(fields); revision = result.page.revision || result.page.updated; $('page-slug').readOnly = true; $('page-delete').hidden = false; $('page-live').href = 'page.html?slug=' + encodeURIComponent(slug); $('page-live').hidden = !result.page.published; dirty = false;
-            status(result.page.published ? '页面已发布' : '已存为服务端草稿'); list();
+            activeSlug = slug; $('page-copy-link').hidden = !result.page.published; status(result.page.published ? '页面已发布' : '已存为服务端草稿'); list();
         } catch (e) { status(e.message); }
         finally { setBusy(false); }
     });
     $('page-delete').addEventListener('click', async function () {
-        if (!confirm('删除这张独立页面？其公开链接将不再可访问。')) return;
-        try { await api({ action: 'page-delete', slug: $('page-slug').value, revision }); dirty = false; fresh(); list(); } catch (e) { status(e.message); }
+        if (busy || !confirm('删除这张独立页面？其公开链接将不再可访问。')) return;
+        setBusy(true);
+        try { await api({ action: 'page-delete', slug: $('page-slug').value, revision }); dirty = false; setBusy(false); fresh(); list(); } catch (e) { status(e.message); } finally { setBusy(false); }
     });
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('page-save').click(); } });
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

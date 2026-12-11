@@ -37,9 +37,9 @@
   },
   {
     "file": "js/pages-admin.min.js",
-    "bytes": 7777,
-    "gzip": 3329,
-    "brotli": 2765
+    "bytes": 8816,
+    "gzip": 3650,
+    "brotli": 3031
   },
   {
     "file": "css/style.min.css",
@@ -49,9 +49,9 @@
   },
   {
     "file": "css/editor.min.css",
-    "bytes": 7128,
-    "gzip": 2209,
-    "brotli": 1877
+    "bytes": 11271,
+    "gzip": 2984,
+    "brotli": 2576
   },
   {
     "file": "css/highlight.min.css",

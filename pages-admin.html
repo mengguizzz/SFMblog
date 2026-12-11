@@ -2,23 +2,21 @@
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>独立页面管理 · 梦归の小站</title>
-<link rel="stylesheet" href="./css/style.min.css?v=20261211g"><link rel="stylesheet" href="./css/editor.min.css?v=20261211g">
+<title>独立页面工具 · 梦归の小站</title>
+<script src="./js/pages-demo.js?v=20261211h"></script>
+<link rel="stylesheet" href="./css/style.min.css?v=20261211h"><link rel="stylesheet" href="./css/editor.min.css?v=20261211h">
 </head>
 <body class="console-body page-admin">
-<header class="console-top"><strong>独立页面</strong><a class="cbtn" href="console.html">文章写作台</a><a class="cbtn" href="pages.html">公开页面</a><button class="cbtn" id="page-new" type="button">新建</button><button class="cbtn" id="page-export" type="button">导出 HTML</button><button class="cbtn" id="page-delete" type="button" hidden>删除</button><button class="cbtn cbtn-primary" id="page-save" type="button">保存页面</button></header>
+<header class="console-top page-tool-top"><a class="cbtn" href="console.html">← 写作台</a><div class="page-tool-brand"><strong>独立页面工具</strong><span>文档、作品展示或小工具</span></div><div class="console-spacer"></div><button class="cbtn" id="page-preview-toggle" type="button" aria-pressed="false">显示预览</button><details class="console-tools"><summary class="cbtn">更多</summary><div class="console-tools-menu"><button id="page-export" type="button">导出 HTML</button><a href="pages.html" target="_blank" rel="noopener">已发布页面</a><button id="page-delete" type="button" hidden>删除当前页面</button></div></details><button class="cbtn cbtn-primary" id="page-save" type="button">保存页面</button></header>
 <main class="page-admin-layout">
-<aside class="page-admin-list" aria-label="已有页面"><h2>我的页面</h2><div id="admin-pages"></div></aside>
-<section class="page-admin-workspace">
-<div class="page-fields"><label>页面标题<input id="page-name" maxlength="160" placeholder="例如：关于我 / 小工具"></label><label>网址标识<input id="page-slug" maxlength="64" placeholder="例如：about-me"></label><label>编辑方式<select id="page-mode"><option value="document">可视化文档</option><option value="html">独立 HTML</option></select></label><label class="page-published"><input id="page-published" type="checkbox">对外发布</label></div>
-<p class="page-help">未勾选「对外发布」时仅管理员可查看。网址标识只支持小写英文、数字和连字符，保存后固定。</p>
+<aside class="page-admin-list" aria-label="已有页面"><div class="page-list-heading"><h2>我的页面</h2><button class="cbtn" id="page-new" type="button">＋ 新建</button></div><div id="admin-pages"></div></aside>
+<section class="page-admin-workspace" aria-label="页面编辑区">
+<div class="page-fields page-main-fields"><label>页面标题<input id="page-name" maxlength="160" placeholder="给这个页面起个名字"></label><label>编辑方式<select id="page-mode"><option value="document">可视化文档</option><option value="html">HTML 小工具</option></select></label></div>
+<details class="page-settings"><summary>网址与发布设置 <span>默认仅自己可见</span></summary><div class="page-fields page-settings-fields"><label>网址标识<input id="page-slug" maxlength="64" placeholder="例如：about-me，留空自动生成"></label><label class="page-published"><input id="page-published" type="checkbox">对外发布，允许通过链接访问</label></div><p class="page-help">发布不会自动添加到博客导航。网址标识只支持小写英文、数字和连字符，首次保存后固定。</p></details>
 <div class="page-document-tools" id="page-document-tools" role="toolbar" aria-label="页面文档排版"><button type="button" data-page-command="undo">撤销</button><button type="button" data-page-command="redo">重做</button><button type="button" data-page-command="setParagraph">正文</button><button type="button" data-page-command="heading">标题</button><button type="button" data-page-command="toggleBold">加粗</button><button type="button" data-page-command="toggleItalic">斜体</button><button type="button" data-page-command="toggleBulletList">列表</button><button type="button" data-page-command="toggleBlockquote">引用</button><button type="button" data-page-command="toggleCodeBlock">代码块</button><button type="button" data-page-command="table">表格</button></div>
-<div id="visual-editor"></div>
-<label class="page-html-label" id="page-html-label" hidden>HTML、CSS 与 JavaScript<textarea id="page-html" spellcheck="false" aria-label="独立页面 HTML 源码"></textarea></label>
-<div class="page-preview-bar"><button type="button" class="cbtn" id="page-preview-toggle">预览页面</button><a class="cbtn" id="page-live" hidden target="_blank" rel="noopener noreferrer">查看已发布页面</a><span id="page-status" role="status" aria-live="polite">尚未保存</span></div>
-<p class="page-help" id="page-html-help" hidden>HTML 页面在隔离环境运行：支持内联 CSS / JavaScript，禁止访问博客登录态、网络请求、表单提交、弹窗和顶层跳转。图片可使用本站、HTTPS 或 data 地址。</p>
-<iframe id="page-admin-preview" title="独立页面预览" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
-</section>
-</main>
-<script src="./js/visual-editor.js?v=20261211g"></script><script src="./js/pages-admin.min.js?v=20261211g"></script>
+<div class="page-canvas" id="page-canvas"><div class="page-edit-pane"><div id="visual-editor"></div><label class="page-html-label" id="page-html-label" hidden>HTML、CSS 与 JavaScript<textarea id="page-html" spellcheck="false" aria-label="独立页面 HTML 源码" placeholder="粘贴完整 HTML，或先用可视化方式编写"></textarea></label></div><section class="page-preview-pane" id="page-preview-pane" aria-label="实时预览" hidden><div class="page-preview-heading">页面预览 <span>修改后自动更新</span></div><iframe id="page-admin-preview" title="独立页面预览" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe></section></div>
+<div class="page-preview-bar"><span id="page-status" role="status" aria-live="polite">尚未保存</span><div class="console-spacer"></div><button class="cbtn" id="page-copy-link" type="button" hidden>复制公开链接</button><a class="cbtn" id="page-live" hidden target="_blank" rel="noopener noreferrer">打开已发布页面 ↗</a></div>
+<p class="page-help" id="page-html-help" hidden>HTML 在隔离环境运行，支持内联样式和脚本。外部接口、外部脚本和表单不可用；图片可使用本站、HTTPS 或 data 地址。</p>
+</section></main>
+<script src="./js/visual-editor.js?v=20261211h"></script><script src="./js/pages-admin.min.js?v=20261211h"></script>
 </body></html>
